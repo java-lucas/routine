@@ -58,6 +58,28 @@ object Prefs {
     var onboarded by BoolPref("onboarded", false)
     var timetableSeeded by BoolPref("timetableSeeded", false)
 
+    // Trackers
+    var stepGoal by IntPref("stepGoal", 8000)
+    /** Sensor total at the start of stepDay, and the last total we saw. */
+    var stepBase by LongPref("stepBase", -1L)
+    var stepDay by LongPref("stepDay", -1L)
+    var stepLast by LongPref("stepLast", -1L)
+    var waterGoal by IntPref("waterGoal", 8)
+    var screenGoalMin by IntPref("screenGoal", 180)
+    var limitsWarned by StrPref("limitsWarned", "")
+
+    // Sleep and lock screen
+    var autoSleep by BoolPref("autoSleep", true)
+    var nowCard by BoolPref("nowCard", true)
+
+    // Places
+    var placeNudgeMin by IntPref("placeNudge", 10)
+
+    // Site blocker
+    var blocker by BoolPref("blocker", false)
+    /** Turning the blocker off waits this long, so it isn't a one-tap thing. */
+    var blockerDelaySec by IntPref("blockerDelay", 60)
+
     // School
     var abWeeks by BoolPref("abWeeks", false)
     /** Epoch day of a Monday that is in an A week. */

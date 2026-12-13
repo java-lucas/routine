@@ -84,14 +84,23 @@ class AlarmActivity : AppCompatActivity() {
                     if (state != null) seen = true
                     else { if (seen) finish() else { delay(4000); if (AlarmService.ringing.value == null) finish() } }
                 }
-                state?.let { RingScreen(it) } ?: Box(Modifier.fillMaxSize().background(C.Bg))
+                state?.let { st ->
+                    RingScreen(st) {
+                        // Stopped for real: show the morning briefing once the phone is unlocked.
+                        AlarmService.dismiss(this@AlarmActivity)
+                        if (!st.isTimer) runCatching {
+                            startActivity(android.content.Intent(this@AlarmActivity, com.cuda.routine.ui.MainActivity::class.java)
+                                .putExtra("tab", "briefing").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                } ?: Box(Modifier.fillMaxSize().background(C.Bg))
             }
         }
     }
 }
 
 @Composable
-private fun RingScreen(s: RingState) {
+private fun RingScreen(s: RingState, onStop: () -> Unit) {
     val ctx = LocalContext.current
     var solving by remember(s.id) { mutableStateOf(false) }
     var now by remember { mutableStateOf(LocalTime.now()) }
@@ -99,19 +108,21 @@ private fun RingScreen(s: RingState) {
     val pulse = rememberInfiniteTransition(label = "pulse")
     val sc by pulse.animateFloat(1f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "sc")
 
+    Box(Modifier.fillMaxSize().background(C.Bg)) {
+    if (!solving) DotSunrise(Modifier.fillMaxSize())
     Column(
-        Modifier.fillMaxSize().background(C.Bg).statusBarsPadding().navigationBarsPadding().padding(24.dp),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(40.dp))
         Text(s.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = C.Dim)
-        Spacer(Modifier.height(12.dp))
-        Text(com.cuda.routine.data.fmtTime(now.hour * 60 + now.minute), fontSize = 92.sp, style = MaterialTheme.typography.displayLarge, modifier = Modifier.scale(if (solving) 1f else sc))
+        Spacer(Modifier.height(20.dp))
+        com.cuda.routine.ui.DotText(com.cuda.routine.data.fmtTime(now.hour * 60 + now.minute), dot = 8.dp, modifier = Modifier.scale(if (solving) 0.8f else sc * 0.96f))
         Spacer(Modifier.weight(1f))
         if (solving) {
             when (s.challenge) {
-                1 -> MathChallenge(s.difficulty) { AlarmService.dismiss(ctx) }
-                2 -> ShakeChallenge(s.difficulty) { AlarmService.dismiss(ctx) }
+                1 -> MathChallenge(s.difficulty) { onStop() }
+                2 -> ShakeChallenge(s.difficulty) { onStop() }
             }
             Spacer(Modifier.weight(1f))
         } else {
@@ -130,10 +141,11 @@ private fun RingScreen(s: RingState) {
             Btn(
                 stringResource(if (s.isTimer) R.string.stop else if (s.challenge == 0) R.string.dismiss else R.string.solve_to_stop),
                 Modifier.fillMaxWidth().height(64.dp),
-            ) { if (s.challenge == 0) AlarmService.dismiss(ctx) else solving = true }
+            ) { if (s.challenge == 0) onStop() else solving = true }
             Spacer(Modifier.height(16.dp))
         }
     }
+}
 }
 
 @Composable
@@ -225,6 +237,37 @@ private fun ShakeChallenge(difficulty: Int, onDone: () -> Unit) {
         if (!hasSensor) {
             Spacer(Modifier.height(24.dp))
             GhostBtn(stringResource(R.string.no_sensor_fallback)) { count = (count + 1).coerceAtMost(goal); if (count >= goal) onDone() }
+        }
+    }
+}
+
+
+/** A sunrise drawn with dots: they light up from the bottom while the alarm rings. */
+@Composable
+private fun DotSunrise(modifier: Modifier) {
+    val t = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(45_000, easing = androidx.compose.animation.core.LinearEasing)) }
+    val breathe = rememberInfiniteTransition(label = "sun")
+    val b by breathe.animateFloat(0.85f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "b")
+    androidx.compose.foundation.Canvas(modifier) {
+        val step = 18.dp.toPx()
+        val r = 2.2.dp.toPx()
+        val cx = size.width / 2f
+        val cy = size.height * 1.05f
+        val reach = size.height * (0.25f + 0.55f * t.value)
+        var y = size.height - step / 2
+        while (y > 0) {
+            var x = step / 2
+            while (x < size.width) {
+                val d = kotlin.math.hypot(x - cx, y - cy)
+                val k = (1f - d / reach).coerceIn(0f, 1f)
+                if (k > 0f) drawCircle(
+                    if (k > 0.82f) C.Red.copy(alpha = k * b) else C.Text.copy(alpha = k * 0.35f * b),
+                    r * (0.6f + k), androidx.compose.ui.geometry.Offset(x, y),
+                )
+                x += step
+            }
+            y -= step
         }
     }
 }

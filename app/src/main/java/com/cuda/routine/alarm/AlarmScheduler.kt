@@ -100,6 +100,11 @@ object AlarmScheduler {
         setClock(ctx, System.currentTimeMillis() + seconds * 1000L, firePi(ctx, a.id, SNOOZE_BASE + a.id.toInt(), -1))
     }
 
+    /** Rings again in [minutes] unless the wake check is answered. Uses the snooze slot. */
+    fun wakeCheck(ctx: Context, a: Alarm, minutes: Int) {
+        setClock(ctx, System.currentTimeMillis() + minutes * 60_000L, firePi(ctx, a.id, SNOOZE_BASE + a.id.toInt(), 50))
+    }
+
     fun clearSnooze(ctx: Context, id: Long) {
         am(ctx).cancel(firePi(ctx, id, SNOOZE_BASE + id.toInt()))
         SnoozeState.set(ctx, id, 0)

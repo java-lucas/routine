@@ -6,6 +6,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +20,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.cuda.routine.ui.appear
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BarChart
@@ -127,6 +137,23 @@ fun TodayScreen(nav: Nav) {
     val habits by db.habits().habits().collectAsState(emptyList())
     val logs by db.habits().logs().collectAsState(emptyList())
     val alarms by db.alarms().flow().collectAsState(emptyList())
+    val doneList by db.track().doneSince(d.toEpochDay()).collectAsState(emptyList())
+    val dayLogs by db.track().days().collectAsState(emptyList())
+    val sleepLogs by db.misc().sleep().collectAsState(emptyList())
+    val places by db.track().places().collectAsState(emptyList())
+    val done = remember(doneList) { doneList.filter { it.date == d.toEpochDay() }.associateBy { it.blockId } }
+    val screenMs by produceState<Long?>(null, now / 15) {
+        value = if (com.cuda.routine.track.ScreenTime.permitted(ctx)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.cuda.routine.track.ScreenTime.day(ctx, d).totalMs
+        } else null
+    }
+    LaunchedEffect(Unit) {
+        // Fresh numbers when the app opens: steps, and whether you're at a place block right now.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.cuda.routine.track.Steps.sample(ctx) }
+            runCatching { com.cuda.routine.track.Places.checkNow(ctx) }
+        }
+    }
 
     val next = remember(alarms, holidays, now) {
         alarms.filter { it.enabled }.mapNotNull { a -> AlarmScheduler.nextTrigger(a, holidays)?.let { a to it } }.minByOrNull { it.second }
@@ -151,6 +178,36 @@ fun TodayScreen(nav: Nav) {
             IconBtn(Icons.Rounded.Apps, stringResource(R.string.more)) { nav.go("more") }
         },
     ) {
+        // Dot clock and the day's score.
+        item {
+            val todayBlocks = routine.filter { it.day == d.dayOfWeek.value }
+            val dueHabits = habits.filter { Days.has(it.days, d.dayOfWeek.value) }
+            val habitDone = logs.count { it.date == d.toEpochDay() && dueHabits.any { h -> h.id == it.habitId } }
+            val lastSleep = sleepLogs.firstOrNull { it.end > System.currentTimeMillis() - 20 * 3600_000L }
+            val steps = dayLogs.firstOrNull { it.date == d.toEpochDay() }?.steps ?: 0
+            val score = com.cuda.routine.data.taktScore(
+                todayBlocks.count { it.id in done }, todayBlocks.size, habitDone, dueHabits.size,
+                steps, Prefs.stepGoal, lastSleep?.let { ((it.end - it.start) / 60_000).toInt() }, Prefs.sleepGoalMin, screenMs, Prefs.screenGoalMin,
+            )
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).appear(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    com.cuda.routine.ui.DotText(fmtTime(now), dot = 7.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (steps > 0) Label(stringResource(R.string.card_steps, steps), Modifier.press { nav.go("steps") })
+                        screenMs?.let { Label(com.cuda.routine.track.ScreenTime.fmt(it), Modifier.press { nav.go("screentime") }) }
+                    }
+                }
+                Box(Modifier.press { nav.go("stats") }, contentAlignment = Alignment.Center) {
+                    com.cuda.routine.ui.DotRing(score.total / 100f, size = 92.dp, dots = 30, accentEnd = true)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        com.cuda.routine.ui.DotText("${score.total}", dot = 2.2.dp, faint = false)
+                        Spacer(Modifier.height(4.dp))
+                        Text("TAKT", style = MaterialTheme.typography.labelSmall, color = C.Dim)
+                    }
+                }
+            }
+        }
         if (!healthy) item {
             Card(Modifier.padding(bottom = 12.dp), onClick = { nav.go("settings") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,7 +294,19 @@ fun TodayScreen(nav: Nav) {
         // Agenda
         item { Label(stringResource(R.string.today_agenda), Modifier.padding(top = 12.dp, bottom = 4.dp)) }
         if (agenda.isEmpty()) item { Text(stringResource(R.string.nothing_today), color = C.Faint, modifier = Modifier.padding(vertical = 12.dp)) }
-        items(agenda, key = { "${it.kind}${it.id}" }) { AgendaRow(it, now) }
+        itemsIndexed(agenda, key = { _, it -> "${it.kind}${it.id}" }) { i, it ->
+            val isBlock = it.kind == AgendaItem.Kind.ROUTINE
+            val dn = if (isBlock) done[it.id] else null
+            AgendaRow(
+                it, now, Modifier.appear(i),
+                done = if (isBlock) dn != null else null,
+                place = it.placeId?.let { pid -> places.firstOrNull { p -> p.id == pid }?.name },
+                verified = dn?.verified == true,
+            ) {
+                val id = it.id; val day = d.toEpochDay()
+                App.save(ctx) { if (dn != null) track().unmarkDone(id, day) else track().markDone(com.cuda.routine.data.BlockDone(id, day)) }
+            }
+        }
 
         // Habits
         if (habits.isNotEmpty()) {
@@ -305,25 +374,32 @@ fun TodayScreen(nav: Nav) {
                 Card {
                     Text(stringResource(R.string.sleeping_since, fmtTime(Prefs.sleepStart)), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(10.dp))
-                    GhostBtn(stringResource(R.string.cancel_sleep)) { Prefs.sleepStart = 0 }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        com.cuda.routine.ui.Btn(stringResource(R.string.woke_up)) { com.cuda.routine.extra.Sleep.wake(ctx); com.cuda.routine.extra.NowCard.refresh(ctx) }
+                        GhostBtn(stringResource(R.string.cancel_sleep)) { Prefs.sleepStart = 0; com.cuda.routine.extra.NowCard.refresh(ctx) }
+                    }
                 }
             } else {
-                GhostBtn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth(), icon = Icons.Rounded.Bedtime) { Prefs.sleepStart = System.currentTimeMillis() }
+                GhostBtn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth(), icon = Icons.Rounded.Bedtime) { com.cuda.routine.extra.Sleep.toggle(ctx) }
             }
         }
     }
 }
 
 @Composable
-fun AgendaRow(it: AgendaItem, now: Int) {
-    val past = it.end != null && it.end <= now
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+fun AgendaRow(
+    it: AgendaItem, now: Int, modifier: Modifier = Modifier,
+    done: Boolean? = null, place: String? = null, verified: Boolean = false, onToggle: () -> Unit = {},
+) {
+    val past = (it.end != null && it.end <= now) || done == true
+    Row(modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(64.dp)) {
-            Text(it.start?.let { fmtTime(it) } ?: stringResource(R.string.all_day), style = MaterialTheme.typography.titleMedium, color = if (past) C.Faint else C.Text)
+            Text(it.start?.let { fmtTime(it) } ?: stringResource(if (it.kind == AgendaItem.Kind.ROUTINE) R.string.any_time else R.string.all_day), style = MaterialTheme.typography.titleMedium, color = if (past) C.Faint else C.Text)
             if (it.end != null) Text(fmtTime(it.end), style = MaterialTheme.typography.bodyMedium, color = C.Faint)
         }
         Box(Modifier.width(3.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(if (past) C.Line2 else tag(it.color)))
         Spacer(Modifier.width(14.dp))
+        if (it.icon.isNotBlank()) { com.cuda.routine.ui.IconChip(it.icon, if (past) C.Faint else tag(it.color)); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
             Text(it.title, style = MaterialTheme.typography.titleMedium, color = if (past) C.Faint else C.Text)
             val kind = when (it.kind) {
@@ -331,8 +407,9 @@ fun AgendaRow(it: AgendaItem, now: Int) {
                 AgendaItem.Kind.ROUTINE -> stringResource(R.string.kind_routine)
                 AgendaItem.Kind.EVENT -> stringResource(R.string.kind_event)
             }
-            Text(listOf(kind, it.sub).filter { s -> s.isNotBlank() }.joinToString("  /  "), style = MaterialTheme.typography.bodyMedium, color = C.Dim, maxLines = 1)
+            Text(listOfNotNull(kind, it.sub, place?.let { p -> if (verified) "$p  [OK]" else "@ $p" }).filter { s -> s.isNotBlank() }.joinToString("  /  "), style = MaterialTheme.typography.bodyMedium, color = if (verified) C.Good else C.Dim, maxLines = 1)
         }
+        if (done != null) { Spacer(Modifier.width(10.dp)); Check(done) { onToggle() } }
     }
 }
 
@@ -348,21 +425,31 @@ fun MoreScreen(nav: Nav) {
         Triple("grades", Icons.Rounded.Grade, R.string.grades),
         Triple("holidays", Icons.Rounded.BeachAccess, R.string.holidays),
         Triple("sleep", Icons.Rounded.Bedtime, R.string.sleep),
+        Triple("steps", Icons.AutoMirrored.Rounded.DirectionsWalk, R.string.steps),
+        Triple("screentime", Icons.Rounded.PhoneAndroid, R.string.screen_time),
+        Triple("journal", Icons.Rounded.WaterDrop, R.string.journal),
+        Triple("places", Icons.Rounded.Place, R.string.places),
+        Triple("blocker", Icons.Rounded.Shield, R.string.blocker_title),
+        Triple("briefing", Icons.Rounded.WbSunny, R.string.briefing),
         Triple("stats", Icons.Rounded.BarChart, R.string.stats),
         Triple("search", Icons.Rounded.Search, R.string.search),
         Triple("settings", Icons.Rounded.Settings, R.string.settings),
     )
     Page(stringResource(R.string.more), onBack = { nav.back() }) {
-        items(tiles.chunked(2)) { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(tiles.chunked(2)) { ri, row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).appear(ri), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (route, icon, label) ->
                     Column(
-                        Modifier.weight(1f).aspectRatio(1.35f).clip(RoundedCornerShape(22.dp)).background(C.Surface)
+                        Modifier.weight(1f).aspectRatio(1.35f).clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Line, RoundedCornerShape(16.dp))
                             .press { nav.go(route) }.padding(18.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Icon(icon, null, tint = C.Text, modifier = Modifier.size(28.dp))
-                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth()) {
+                            Icon(icon, null, tint = C.Text, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.weight(1f))
+                            if (route == "blocker" && Prefs.blocker) Box(Modifier.size(8.dp).clip(CircleShape).background(C.Red))
+                        }
+                        Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelMedium, color = C.Text)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f).fillMaxHeight())

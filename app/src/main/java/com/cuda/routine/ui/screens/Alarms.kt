@@ -209,6 +209,7 @@ private fun AlarmEditor(initial: Alarm, onDismiss: () -> Unit) {
         Stepper(stringResource(R.string.volume), a.volume, 10..100, 10, { "$it%" }) { a = a.copy(volume = it) }
         Stepper(stringResource(R.string.fade_in), a.rampSec, 0..120, 10, { if (it == 0) ctx.getString(R.string.off) else "${it}s" }) { a = a.copy(rampSec = it) }
         SettingRow(stringResource(R.string.vibrate), null, a.vibrate) { a = a.copy(vibrate = it) }
+        SettingRow(stringResource(R.string.wake_check), stringResource(R.string.wake_check_sub), a.wakeCheck) { a = a.copy(wakeCheck = it) }
 
         Label(stringResource(R.string.snooze))
         Stepper(stringResource(R.string.snooze_length), a.snoozeMin, 1..30, 1, { ctx.getString(R.string.n_min, it) }) { a = a.copy(snoozeMin = it) }

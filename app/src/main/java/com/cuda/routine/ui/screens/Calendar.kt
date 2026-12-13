@@ -322,6 +322,8 @@ fun EventEditor(initial: Event, onDismiss: () -> Unit) {
         PillRow(remLabels, reminders.indexOf(e.remindMin).coerceAtLeast(0), { e = e.copy(remindMin = reminders[it]) })
         Label(stringResource(R.string.color))
         ColorPicker(e.color) { e = e.copy(color = it) }
+        Label(stringResource(R.string.icon))
+        com.cuda.routine.ui.IconPicker(e.icon) { e = e.copy(icon = it) }
         Field(e.note, { e = e.copy(note = it) }, stringResource(R.string.note), singleLine = false)
         SheetActions(
             saveEnabled = e.title.isNotBlank(),

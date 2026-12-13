@@ -145,7 +145,10 @@ fun TodosScreen(back: () -> Unit) {
             ListRow(
                 todo.title, sub, strike = todo.done,
                 lead = { Check(todo.done) { v -> App.save(ctx) { todos().upsert(todo.copy(done = v, doneAt = if (v) System.currentTimeMillis() else null)) } } },
-                trail = { if (todo.priority == 2) Icon(Icons.Rounded.Flag, null, tint = C.Text) },
+                trail = {
+                    com.cuda.routine.ui.AppIcons.get(todo.icon)?.let { Icon(it, null, tint = C.Dim) }
+                    if (todo.priority == 2) Icon(Icons.Rounded.Flag, null, tint = C.Red)
+                },
                 onClick = { editing = todo },
             )
         }
@@ -160,6 +163,8 @@ fun TodosScreen(back: () -> Unit) {
             if (e.due != null) TimeField(stringResource(R.string.time), e.dueTime, { e = e.copy(dueTime = it) }, clearable = true)
             Label(stringResource(R.string.priority))
             PillRow(listOf(stringResource(R.string.low), stringResource(R.string.normal), stringResource(R.string.high)), e.priority, { e = e.copy(priority = it) })
+            Label(stringResource(R.string.icon))
+            com.cuda.routine.ui.IconPicker(e.icon) { e = e.copy(icon = it) }
             SheetActions(
                 saveEnabled = e.title.isNotBlank(),
                 onSave = { val v = e; App.save(ctx) { todos().upsert(v) }; editing = null },
@@ -186,11 +191,12 @@ fun HabitsScreen(back: () -> Unit) {
             val streak = habitStreak(h, set)
             Card(Modifier.padding(bottom = 10.dp), onClick = { editing = h }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (h.icon.isNotBlank()) { com.cuda.routine.ui.IconChip(h.icon, tag(h.color)); Spacer(Modifier.width(12.dp)) }
                     Column(Modifier.weight(1f)) {
                         Text(h.name, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.streak_best, streak, bestStreak(h, set)), color = C.Dim, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Text("$streak", style = MaterialTheme.typography.headlineLarge)
+                    com.cuda.routine.ui.DotText("$streak", dot = 4.dp, color = if (streak >= 7) C.Red else C.Text)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -223,6 +229,8 @@ fun HabitsScreen(back: () -> Unit) {
             DayPicker(h.days) { h = h.copy(days = it) }
             Label(stringResource(R.string.color))
             ColorPicker(h.color) { h = h.copy(color = it) }
+            Label(stringResource(R.string.icon))
+            com.cuda.routine.ui.IconPicker(h.icon) { h = h.copy(icon = it) }
             SheetActions(
                 saveEnabled = h.name.isNotBlank() && h.days != 0,
                 onSave = { val v = h; App.save(ctx) { habits().upsert(v) }; editing = null },

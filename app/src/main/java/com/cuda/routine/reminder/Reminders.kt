@@ -25,6 +25,7 @@ import com.cuda.routine.widget.Widgets
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 
 /** Keeps alarms, reminders and widgets in step with the database. */
 object Sync {
@@ -33,6 +34,8 @@ object Sync {
         AlarmScheduler.rescheduleAll(ctx)
         Reminders.rescheduleAll(ctx)
         Widgets.updateAll(ctx)
+        runCatching { com.cuda.routine.track.Places.sync(ctx) }
+        com.cuda.routine.extra.NowCard.refresh(ctx)
     }
 
     fun schedulePeriodic(ctx: Context) {
@@ -40,6 +43,23 @@ object Sync {
             "sync", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<SyncWorker>(3, TimeUnit.HOURS).build(),
         )
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
+            "track", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<TrackWorker>(15, TimeUnit.MINUTES).build(),
+        )
+    }
+}
+
+/** Every 15 minutes: steps, your app limits, widgets and the lock screen card. */
+class TrackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val c = applicationContext
+        Prefs.init(c)
+        runCatching { com.cuda.routine.track.Steps.sample(c) }
+        runCatching { com.cuda.routine.track.Limits.check(c) }
+        Widgets.updateAll(c)
+        com.cuda.routine.extra.NowCard.refresh(c)
+        return Result.success()
     }
 }
 
@@ -109,8 +129,14 @@ object Reminders {
         }
 
         val routine = db.routine().all()
-        for (d in days) for (b in routine.filter { it.remind && it.day == d.dayOfWeek.value }) {
+        for (d in days) for (b in routine.filter { it.remind && !it.untimed && it.day == d.dayOfWeek.value }) {
             add("r${b.id}-${d.toEpochDay()}", at(d, b.start), b.title, "${fmtTime(b.start)} - ${fmtTime(b.end)}", "routine")
+        }
+        // Place blocks: a nudge if you are not there a few minutes after the start.
+        val places = db.track().allPlaces().associateBy { it.id }
+        if (Prefs.placeNudgeMin > 0) for (d in days) for (b in routine.filter { it.placeId != null && !it.untimed && it.day == d.dayOfWeek.value }) {
+            val pl = places[b.placeId] ?: continue
+            add("p${b.id}-${d.toEpochDay()}", at(d, b.start + Prefs.placeNudgeMin), ctx.getString(R.string.place_nudge, pl.name), b.title, "place")
         }
 
         if (Prefs.lessonRemind) {
@@ -151,6 +177,9 @@ object Reminders {
             }
         }
 
+        if (Prefs.autoSleep && Prefs.bedtime) {
+            for (d in days) add("s${d.toEpochDay()}", at(d, Prefs.bedtimeAt), "sleep", "", "autosleep")
+        }
         if (Prefs.bedtime) {
             for (d in days) add(
                 "b${d.toEpochDay()}", at(d, Prefs.bedtimeAt - Prefs.bedtimeBefore), ctx.getString(R.string.bedtime_soon),
@@ -166,7 +195,8 @@ class ReminderReceiver : BroadcastReceiver() {
         Prefs.init(ctx)
         when (intent.action) {
             ACTION_SLEEP -> {
-                Prefs.sleepStart = System.currentTimeMillis()
+                if (Prefs.sleepStart == 0L) Prefs.sleepStart = System.currentTimeMillis()
+                com.cuda.routine.extra.NowCard.refresh(ctx)
                 ctx.getSystemService(NotificationManager::class.java).cancel(BEDTIME_ID)
                 return
             }
@@ -175,6 +205,33 @@ class ReminderReceiver : BroadcastReceiver() {
         val text = intent.getStringExtra(Reminders.EXTRA_TEXT) ?: ""
         val kind = intent.getStringExtra(Reminders.EXTRA_KIND) ?: ""
         val key = intent.getStringExtra(Reminders.EXTRA_KEY) ?: title
+        if (kind == "autosleep") {
+            // Starts the sleep log on its own at bedtime, so nothing has to be tapped.
+            if (Prefs.sleepStart == 0L) Prefs.sleepStart = System.currentTimeMillis()
+            com.cuda.routine.extra.NowCard.refresh(ctx)
+            return
+        }
+        if (kind == "place") {
+            // Skip the nudge when the block is already ticked off.
+            val id = key.removePrefix("p").substringBefore('-').toLongOrNull()
+            val day = key.substringAfter('-').toLongOrNull()
+            if (id != null && day != null) {
+                val pending = goAsync()
+                App.io.launch {
+                    try {
+                        if (AppDb.get(ctx).track().done(id, day) == null) {
+                            com.cuda.routine.track.Places.checkNow(ctx)
+                            if (AppDb.get(ctx).track().done(id, day) == null) show(ctx, title, text, "routine", key)
+                        }
+                    } finally { pending.finish() }
+                }
+                return
+            }
+        }
+        show(ctx, title, text, kind, key)
+    }
+
+    private fun show(ctx: Context, title: String, text: String, kind: String, key: String) {
         val open = PendingIntent.getActivity(
             ctx, key.hashCode(), Intent(ctx, MainActivity::class.java).putExtra("tab", kind).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

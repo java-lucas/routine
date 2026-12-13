@@ -13,19 +13,25 @@ import com.cuda.routine.data.TagColors
 
 object C {
     val Bg = Color(0xFF000000)
-    val Surface = Color(0xFF0C0C0C)
-    val Surface2 = Color(0xFF161616)
-    val Line = Color(0xFF1F1F1F)
-    val Line2 = Color(0xFF2E2E2E)
+    val Surface = Color(0xFF111111)
+    val Surface2 = Color(0xFF1A1A1A)
+    val Line = Color(0xFF222222)
+    val Line2 = Color(0xFF333333)
     val Text = Color(0xFFFFFFFF)
-    val Dim = Color(0xFF8C8C8C)
-    val Faint = Color(0xFF555555)
-    val Danger = Color(0xFFFF6B6B)
+    val Body = Color(0xFFE8E8E8)
+    val Dim = Color(0xFF999999)
+    val Faint = Color(0xFF666666)
+    /** The one signal colour. Now, alarms, over limit. Never decoration. */
+    val Red = Color(0xFFD71921)
+    val Danger = Red
+    val Good = Color(0xFF4A9E5C)
+    val Warn = Color(0xFFD4A843)
 }
 
 fun tag(i: Int) = Color(TagColors[i.coerceIn(0, TagColors.size - 1)])
 
 private val Sans = FontFamily.SansSerif
+val Mono = FontFamily.Monospace
 
 val AppType = Typography(
     displayLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 64.sp, letterSpacing = (-3).sp, lineHeight = 66.sp),
@@ -36,7 +42,8 @@ val AppType = Typography(
     bodyLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 16.sp),
     bodyMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 14.sp),
     labelLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
-    labelSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.6.sp),
+    labelSmall = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 11.sp, letterSpacing = 1.2.sp),
+    labelMedium = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Normal, fontSize = 13.sp, letterSpacing = 0.6.sp),
 )
 
 private val Scheme = darkColorScheme(

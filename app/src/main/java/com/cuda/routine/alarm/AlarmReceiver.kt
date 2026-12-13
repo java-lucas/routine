@@ -30,6 +30,7 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val pending = goAsync()
+        com.cuda.routine.block.BlockerService.resume(ctx)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try { Sync.all(ctx.applicationContext) } finally { pending.finish() }
         }

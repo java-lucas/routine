@@ -70,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -112,7 +113,7 @@ object Hx {
 fun Modifier.press(enabled: Boolean = true, haptic: Int = Hx.TAP, onClick: () -> Unit): Modifier {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "press")
+    val s by animateFloatAsState(if (pressed) 0.97f else 1f, androidx.compose.animation.core.tween(if (pressed) 90 else 200, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "press")
     val h = rememberHaptic()
     return this.scale(s).clickable(src, null, enabled) { h(haptic); onClick() }
 }
@@ -168,9 +169,9 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(C.Surface)
-            .border(1.dp, C.Line, RoundedCornerShape(22.dp))
+            .border(1.dp, C.Line, RoundedCornerShape(16.dp))
             .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
             .padding(pad),
         content = content,
@@ -504,7 +505,10 @@ fun Page(
                     Spacer(Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
                 }
-                Text(title, style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 18.dp))
+                Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(title, style = MaterialTheme.typography.displayMedium, modifier = Modifier.weight(1f, fill = false))
+                    Box(Modifier.padding(start = 6.dp, bottom = 12.dp).size(8.dp).clip(CircleShape).background(C.Red))
+                }
                 if (sub != null) Text(sub, style = MaterialTheme.typography.bodyLarge, color = C.Dim, modifier = Modifier.padding(top = 4.dp))
                 Spacer(Modifier.height(20.dp))
             }
@@ -541,3 +545,30 @@ fun Check(checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 val BorderLine = BorderStroke(1.dp, C.Line)
+
+/** Fades and lifts content in once, the first time it shows. Stagger with [index]. */
+@Composable
+fun Modifier.appear(index: Int = 0): Modifier {
+    val a = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay((index.coerceAtMost(8) * 35).toLong())
+        a.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return this.then(Modifier.graphicsLayerAlpha(a.value))
+}
+
+private fun Modifier.graphicsLayerAlpha(v: Float) = this.then(
+    Modifier.graphicsLayer { alpha = v; translationY = (1f - v) * 24f }
+)
+
+/** Segmented bar, Nothing style: [segments] blocks, filled up to [progress]. */
+@Composable
+fun SegBar(progress: Float, modifier: Modifier = Modifier, segments: Int = 20, color: Color = C.Text, over: Boolean = false) {
+    val p by animateFloatAsState(progress.coerceIn(0f, 1f), androidx.compose.animation.core.tween(600), label = "seg")
+    Row(modifier.fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (i in 0 until segments) {
+            val on = i < (p * segments).toInt().coerceAtLeast(if (p > 0f) 1 else 0)
+            Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(2.dp)).background(if (on) (if (over) C.Red else color) else C.Line))
+        }
+    }
+}

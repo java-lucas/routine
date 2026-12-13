@@ -267,13 +267,15 @@ class AlarmService : Service() {
                     if (snoozed && s.canSnooze) AlarmScheduler.snooze(this@AlarmService, a, snoozeCount + 1)
                     else {
                         AlarmScheduler.clearSnooze(this@AlarmService, a.id)
-                        // Count the night as sleep if "going to bed" was pressed.
+                        // Count the night as sleep if "going to bed" was pressed (or bedtime started it).
                         if (Prefs.sleepStart > 0) {
                             val start = Prefs.sleepStart
                             val now = System.currentTimeMillis()
                             if (now - start in 60 * 60_000L..16 * 3600_000L) db.misc().upsertSleep(SleepLog(start = start, end = now))
                             Prefs.sleepStart = 0
                         }
+                        if (snoozeCount == 50) com.cuda.routine.extra.WakeCheck.answered(this@AlarmService, a.id)
+                        else if (a.wakeCheck && snoozeCount >= 0) com.cuda.routine.extra.WakeCheck.arm(this@AlarmService, a)
                     }
                 }
             }

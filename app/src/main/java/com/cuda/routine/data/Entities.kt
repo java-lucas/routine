@@ -38,6 +38,8 @@ data class Alarm(
     val skipUntil: Long = 0,
     val skipHolidays: Boolean = false,
     val created: Long = System.currentTimeMillis(),
+    /** Asks "awake?" a few minutes after you stop it, rings again if nobody answers. */
+    val wakeCheck: Boolean = false,
 )
 
 @Serializable
@@ -52,6 +54,11 @@ data class RoutineBlock(
     val note: String = "",
     val color: Int = 0,
     val remind: Boolean = false,
+    val icon: String = "",
+    /** No set time: shows as a to-do for that day. */
+    val untimed: Boolean = false,
+    /** You have to be at this place during the block. */
+    val placeId: Long? = null,
 )
 
 @Serializable
@@ -70,6 +77,7 @@ data class Event(
     val repeat: Int = 0,
     /** Minutes before; -1 = none */
     val remindMin: Int = -1,
+    val icon: String = "",
 )
 
 @Serializable
@@ -125,6 +133,7 @@ data class Todo(
     val done: Boolean = false,
     val doneAt: Long? = null,
     val created: Long = System.currentTimeMillis(),
+    val icon: String = "",
 )
 
 @Serializable
@@ -169,6 +178,7 @@ data class Habit(
     val color: Int = 0,
     val days: Int = Days.ALL,
     val created: Long = System.currentTimeMillis(),
+    val icon: String = "",
 )
 
 @Serializable

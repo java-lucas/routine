@@ -96,6 +96,8 @@ data class AgendaItem(
     val end: Int?,
     val color: Int,
     val id: Long,
+    val icon: String = "",
+    val placeId: Long? = null,
 ) {
     enum class Kind { EVENT, ROUTINE, LESSON }
 }
@@ -111,10 +113,13 @@ fun agendaFor(
 ): List<AgendaItem> {
     val out = mutableListOf<AgendaItem>()
     Events.on(d, events).forEach {
-        out += AgendaItem(AgendaItem.Kind.EVENT, it.title, it.location, it.start, it.end, it.color, it.id)
+        out += AgendaItem(AgendaItem.Kind.EVENT, it.title, it.location, it.start, it.end, it.color, it.id, it.icon)
     }
     routine.filter { it.day == d.dayOfWeek.value }.forEach {
-        out += AgendaItem(AgendaItem.Kind.ROUTINE, it.title, it.note, it.start, it.end, it.color, it.id)
+        out += AgendaItem(
+            AgendaItem.Kind.ROUTINE, it.title, it.note, if (it.untimed) null else it.start, if (it.untimed) null else it.end,
+            it.color, it.id, it.icon, it.placeId,
+        )
     }
     val subj = subjects.associateBy { it.id }
     val per = periods.associateBy { it.number }
@@ -164,3 +169,24 @@ fun bestStreak(h: Habit, logs: Set<Long>): Int {
 val TagColors = longArrayOf(
     0xFFFFFFFF, 0xFFFF6B6B, 0xFFFFA94D, 0xFFFFD43B, 0xFF69DB7C, 0xFF4DABF7, 0xFF9775FA, 0xFFF783AC, 0xFF868E96,
 )
+
+
+/**
+ * The day's "Takt" score, 0..100: how much of your routine you ticked off, your habits, steps,
+ * last night's sleep and staying under your screen time goal. Parts you don't use are left out.
+ */
+data class Score(val total: Int, val parts: List<Pair<String, Float>>)
+
+fun taktScore(
+    routineDone: Int, routineAll: Int, habitsDone: Int, habitsAll: Int,
+    steps: Int, stepGoal: Int, sleepMin: Int?, sleepGoal: Int, screenMs: Long?, screenGoalMin: Int,
+): Score {
+    val parts = mutableListOf<Pair<String, Float>>()
+    if (routineAll > 0) parts += "routine" to routineDone.toFloat() / routineAll
+    if (habitsAll > 0) parts += "habits" to habitsDone.toFloat() / habitsAll
+    if (steps > 0) parts += "steps" to (steps.toFloat() / stepGoal.coerceAtLeast(1)).coerceAtMost(1f)
+    if (sleepMin != null) parts += "sleep" to (sleepMin.toFloat() / sleepGoal.coerceAtLeast(1)).coerceAtMost(1f)
+    if (screenMs != null) parts += "screen" to (1f - ((screenMs / 60_000f) - screenGoalMin).coerceAtLeast(0f) / screenGoalMin.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val total = if (parts.isEmpty()) 0 else (parts.sumOf { it.second.toDouble() } / parts.size * 100).toInt()
+    return Score(total, parts)
+}

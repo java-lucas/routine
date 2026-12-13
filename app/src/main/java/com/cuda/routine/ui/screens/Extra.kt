@@ -317,6 +317,17 @@ fun SettingsScreen(back: () -> Unit, nav: Nav) {
         }
 
         item {
+            Label(stringResource(R.string.lock_and_sleep), Modifier.padding(top = 20.dp, bottom = 6.dp))
+            var card by remember { mutableStateOf(Prefs.nowCard) }
+            var auto by remember { mutableStateOf(Prefs.autoSleep) }
+            var nudge by remember { mutableStateOf(Prefs.placeNudgeMin) }
+            SettingRow(stringResource(R.string.now_card), stringResource(R.string.now_card_sub), card) { card = it; Prefs.nowCard = it; com.cuda.routine.extra.NowCard.refresh(ctx) }
+            SettingRow(stringResource(R.string.auto_sleep), stringResource(R.string.auto_sleep_sub), auto) { auto = it; Prefs.autoSleep = it; App.save(ctx) {} }
+            Stepper(stringResource(R.string.place_nudge_after), nudge, 0..60, 5, { if (it == 0) ctx.getString(R.string.off) else "$it min" }) { nudge = it; Prefs.placeNudgeMin = it; App.save(ctx) {} }
+            Text(stringResource(R.string.tiles_hint), color = C.Dim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+        }
+
+        item {
             Label(stringResource(R.string.data), Modifier.padding(top = 20.dp, bottom = 6.dp))
             Text(stringResource(R.string.data_sub), color = C.Dim, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))

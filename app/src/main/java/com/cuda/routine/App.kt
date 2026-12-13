@@ -31,6 +31,7 @@ class App : Application() {
         Prefs.init(this)
         channels()
         Sync.schedulePeriodic(this)
+        com.cuda.routine.block.BlockerService.resume(this)
         io.launch {
             seed()
             Sync.all(this@App)
@@ -48,6 +49,12 @@ class App : Application() {
         )
         nm.createNotificationChannel(NotificationChannel(CH_REMIND, getString(R.string.ch_reminders), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_TIMER, getString(R.string.ch_timers), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(
+            NotificationChannel(com.cuda.routine.extra.NowCard.CH, getString(R.string.now_card), NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            },
+        )
     }
 
     /** First start: his class 10 timetable, once. */

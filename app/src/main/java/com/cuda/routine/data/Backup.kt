@@ -30,6 +30,10 @@ data class BackupFile(
     val habitLogs: List<HabitLog> = emptyList(),
     val sleep: List<SleepLog> = emptyList(),
     val focus: List<FocusSession> = emptyList(),
+    val places: List<Place> = emptyList(),
+    val done: List<BlockDone> = emptyList(),
+    val days: List<DayLog> = emptyList(),
+    val limits: List<AppLimit> = emptyList(),
 )
 
 object Backup {
@@ -54,6 +58,10 @@ object Backup {
             habitLogs = db.habits().allLogs(),
             sleep = db.misc().allSleep(),
             focus = db.misc().allFocus(),
+            places = db.track().allPlaces(),
+            done = db.track().allDone(),
+            days = db.track().allDays(),
+            limits = db.track().allLimits(),
         )
         ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.encodeToString(BackupFile.serializer(), file).toByteArray()) }
     }
@@ -80,6 +88,11 @@ object Backup {
             db.habits().clearLogs(); db.habits().insertLogs(f.habitLogs)
             db.misc().clearSleep(); db.misc().insertSleep(f.sleep)
             db.misc().clearFocus(); db.misc().insertFocusAll(f.focus)
+            val t = db.track()
+            t.clearPlaces(); t.insertPlaces(f.places)
+            t.clearDone(); t.insertDone(f.done)
+            t.clearDays(); t.insertDays(f.days)
+            t.clearLimits(); t.insertLimits(f.limits)
         }
         return f.alarms.size + f.events.size + f.todos.size + f.lessons.size + f.routine.size
     }

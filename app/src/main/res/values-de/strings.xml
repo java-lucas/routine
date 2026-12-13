@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Routine</string>
+    <string name="app_name">Takt</string>
     <string name="widget_alarm">Nächster Wecker</string>
     <string name="widget_today">Heute</string>
     <string name="next_alarm_caps">NÄCHSTER WECKER</string>

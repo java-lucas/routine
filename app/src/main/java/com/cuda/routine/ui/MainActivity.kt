@@ -69,6 +69,12 @@ import com.cuda.routine.ui.screens.SchoolScreen
 import com.cuda.routine.ui.screens.SearchScreen
 import com.cuda.routine.ui.screens.SettingsScreen
 import com.cuda.routine.ui.screens.SleepScreen
+import com.cuda.routine.ui.screens.StepsScreen
+import com.cuda.routine.ui.screens.ScreenTimeScreen
+import com.cuda.routine.ui.screens.JournalScreen
+import com.cuda.routine.ui.screens.BlockerScreen
+import com.cuda.routine.ui.screens.PlacesScreen
+import com.cuda.routine.ui.screens.BriefingScreen
 import com.cuda.routine.ui.screens.StatsScreen
 import com.cuda.routine.ui.screens.SubjectsScreen
 import com.cuda.routine.ui.screens.TodayScreen
@@ -124,6 +130,8 @@ class MainActivity : AppCompatActivity() {
             "exam" -> { nav.tab("school"); nav.go("exams") }
             "todo" -> { nav.tab("today"); nav.go("todos") }
             "bedtime" -> { nav.tab("today"); nav.go("sleep") }
+            "steps", "screentime", "blocker", "places", "journal", "briefing", "focus", "habits" -> { nav.tab("today"); nav.go(t) }
+            "nap" -> nav.tab("alarms")
             else -> if (t in Tabs) nav.tab(t)
         }
     }
@@ -182,6 +190,12 @@ private fun Screen(route: String, nav: Nav) {
         "holidays" -> HolidaysScreen(back)
         "subjects" -> SubjectsScreen(back)
         "periods" -> PeriodsScreen(back)
+        "steps" -> StepsScreen(back)
+        "screentime" -> ScreenTimeScreen(back)
+        "journal" -> JournalScreen(back)
+        "blocker" -> BlockerScreen(back)
+        "places" -> PlacesScreen(back)
+        "briefing" -> BriefingScreen(back, nav)
         else -> TodayScreen(nav)
     }
 }

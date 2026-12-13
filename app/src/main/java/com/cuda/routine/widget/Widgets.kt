@@ -35,6 +35,7 @@ object Widgets {
             val v = todayViews(ctx)
             todayIds.forEach { mgr.updateAppWidget(it, v) }
         }
+        DotWidgets.update(ctx)
     }
 
     private fun open(ctx: Context, tab: String) = PendingIntent.getActivity(

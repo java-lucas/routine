@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.cuda.routine.ui.appear
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -66,8 +67,9 @@ fun WeekScreen() {
     var editing by remember { mutableStateOf<RoutineBlock?>(null) }
     var copying by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
-    val dayBlocks = blocks.filter { it.day == day }
-    val planned = dayBlocks.sumOf { (it.end - it.start).coerceAtLeast(0) }
+    val places by db().track().places().collectAsState(emptyList())
+    val dayBlocks = blocks.filter { it.day == day }.sortedWith(compareBy({ !it.untimed }, { it.start }))
+    val planned = dayBlocks.filter { !it.untimed }.sumOf { (it.end - it.start).coerceAtLeast(0) }
 
     Page(
         title = stringResource(R.string.week_title),
@@ -91,10 +93,17 @@ fun WeekScreen() {
             }
         }
         if (dayBlocks.isEmpty()) item { Empty(stringResource(R.string.no_blocks)) }
-        items(dayBlocks, key = { it.id }) { b ->
+        itemsIndexed(dayBlocks, key = { _, it -> it.id }) { i, b ->
+            val place = b.placeId?.let { id -> places.firstOrNull { it.id == id }?.name }
             ListRow(
-                b.title, "${fmtTime(b.start)} - ${fmtTime(b.end)}" + if (b.note.isNotBlank()) "  /  ${b.note}" else "",
+                b.title,
+                listOfNotNull(
+                    if (b.untimed) stringResource(R.string.any_time) else "${fmtTime(b.start)} - ${fmtTime(b.end)}",
+                    b.note.ifBlank { null }, place?.let { "@ $it" },
+                ).joinToString("  /  "),
+                modifier = Modifier.animateItem().appear(i),
                 color = tag(b.color),
+                lead = if (b.icon.isNotBlank()) ({ com.cuda.routine.ui.IconChip(b.icon, tag(b.color), 36.dp) }) else null,
                 trail = { if (b.remind) Icon(Icons.Rounded.NotificationsActive, null, tint = C.Dim) },
                 onClick = { editing = b },
             )
@@ -143,7 +152,7 @@ private fun WeekOverview(blocks: List<RoutineBlock>, selected: Int) {
                 if (d == selected) C.Surface2 else C.Surface,
                 topLeft = Offset(x + gap / 2, 0f), size = Size(colW - gap, size.height), cornerRadius = CornerRadius(10.dp.toPx()),
             )
-            blocks.filter { it.day == d }.forEach { b ->
+            blocks.filter { it.day == d && !it.untimed }.forEach { b ->
                 val s = ((b.start - from).coerceAtLeast(0)).toFloat() / (to - from)
                 val e = ((b.end - from).coerceIn(0, to - from)).toFloat() / (to - from)
                 if (e > s) drawRoundRect(
@@ -167,17 +176,25 @@ private fun BlockEditor(initial: RoutineBlock, onDismiss: () -> Unit) {
         SheetTitle(stringResource(if (isNew) R.string.new_block else R.string.edit_block))
         Field(b.title, { b = b.copy(title = it) }, stringResource(R.string.title))
         Field(b.note, { b = b.copy(note = it) }, stringResource(R.string.note))
-        TimeField(stringResource(R.string.start), b.start, { it?.let { v -> b = b.copy(start = v, end = maxOf(b.end, v + 5)) } })
-        TimeField(stringResource(R.string.end), b.end, { it?.let { v -> b = b.copy(end = v) } })
+        SettingRow(stringResource(R.string.no_set_time), stringResource(R.string.no_set_time_sub), b.untimed) { b = b.copy(untimed = it) }
+        androidx.compose.animation.AnimatedVisibility(!b.untimed) {
+            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                TimeField(stringResource(R.string.start), b.start, { it?.let { v -> b = b.copy(start = v, end = maxOf(b.end, v + 5)) } })
+                TimeField(stringResource(R.string.end), b.end, { it?.let { v -> b = b.copy(end = v) } })
+            }
+        }
         if (isNew) {
             Label(stringResource(R.string.days))
             DayPicker(mask) { mask = it }
         }
+        Label(stringResource(R.string.icon))
+        com.cuda.routine.ui.IconPicker(b.icon) { b = b.copy(icon = it) }
         Label(stringResource(R.string.color))
         ColorPicker(b.color) { b = b.copy(color = it) }
-        SettingRow(stringResource(R.string.remind_me), null, b.remind) { b = b.copy(remind = it) }
+        if (!b.untimed) SettingRow(stringResource(R.string.remind_me), null, b.remind) { b = b.copy(remind = it) }
+        PlacePick(b.placeId) { b = b.copy(placeId = it) }
         SheetActions(
-            saveEnabled = b.title.isNotBlank() && b.end > b.start && (!isNew || mask != 0),
+            saveEnabled = b.title.isNotBlank() && (b.untimed || b.end > b.start) && (!isNew || mask != 0),
             onSave = {
                 val v = b
                 App.save(ctx) {
@@ -189,4 +206,22 @@ private fun BlockEditor(initial: RoutineBlock, onDismiss: () -> Unit) {
             onDelete = if (isNew) null else ({ App.save(ctx) { routine().delete(initial) }; onDismiss() }),
         )
     }
+}
+
+
+/** Pick one of your places (or add one on the map) for a block you have to be at. */
+@Composable
+private fun PlacePick(selected: Long?, onSelect: (Long?) -> Unit) {
+    val places by db().track().places().collectAsState(emptyList())
+    var adding by remember { mutableStateOf(false) }
+    Label(stringResource(R.string.must_be_at))
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        com.cuda.routine.ui.Pill(stringResource(R.string.anywhere), selected == null) { onSelect(null) }
+        places.forEach { p -> com.cuda.routine.ui.Pill(p.name, selected == p.id) { onSelect(p.id) } }
+        com.cuda.routine.ui.Pill("+ " + stringResource(R.string.new_place), false) { adding = true }
+    }
+    if (selected != null) LocationPermsCard()
+    if (adding) PlaceEditor(com.cuda.routine.data.Place()) { adding = false }
 }

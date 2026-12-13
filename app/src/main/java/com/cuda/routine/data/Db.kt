@@ -151,13 +151,68 @@ interface MiscDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFocusAll(l: List<FocusSession>)
 }
 
+@Dao
+interface TrackDao {
+    @Query("SELECT * FROM places ORDER BY name") fun places(): Flow<List<Place>>
+    @Query("SELECT * FROM places") suspend fun allPlaces(): List<Place>
+    @Query("SELECT * FROM places WHERE id = :id") suspend fun place(id: Long): Place?
+    @Upsert suspend fun upsertPlace(p: Place): Long
+    @Delete suspend fun deletePlace(p: Place)
+    @Query("UPDATE routine SET placeId = NULL WHERE placeId = :id") suspend fun unlinkPlace(id: Long)
+
+    @Query("SELECT * FROM block_done WHERE date >= :from") fun doneSince(from: Long): Flow<List<BlockDone>>
+    @Query("SELECT * FROM block_done") suspend fun allDone(): List<BlockDone>
+    @Query("SELECT * FROM block_done WHERE blockId = :id AND date = :date") suspend fun done(id: Long, date: Long): BlockDone?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun markDone(d: BlockDone)
+    @Query("DELETE FROM block_done WHERE blockId = :id AND date = :date") suspend fun unmarkDone(id: Long, date: Long)
+
+    @Query("SELECT * FROM day_log ORDER BY date DESC") fun days(): Flow<List<DayLog>>
+    @Query("SELECT * FROM day_log") suspend fun allDays(): List<DayLog>
+    @Query("SELECT * FROM day_log WHERE date = :date") suspend fun day(date: Long): DayLog?
+    @Upsert suspend fun upsertDay(d: DayLog)
+
+    @Query("SELECT * FROM app_limits") fun limits(): Flow<List<AppLimit>>
+    @Query("SELECT * FROM app_limits") suspend fun allLimits(): List<AppLimit>
+    @Upsert suspend fun upsertLimit(l: AppLimit)
+    @Delete suspend fun deleteLimit(l: AppLimit)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPlaces(l: List<Place>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDone(l: List<BlockDone>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDays(l: List<DayLog>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertLimits(l: List<AppLimit>)
+    @Query("DELETE FROM places") suspend fun clearPlaces()
+    @Query("DELETE FROM block_done") suspend fun clearDone()
+    @Query("DELETE FROM day_log") suspend fun clearDays()
+    @Query("DELETE FROM app_limits") suspend fun clearLimits()
+}
+
+/** v1 -> v2: icons, untimed blocks, places, ticks, day log, app limits. Keeps every row. */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        listOf(
+            "ALTER TABLE routine ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE routine ADD COLUMN untimed INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE routine ADD COLUMN placeId INTEGER",
+            "ALTER TABLE events ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE todos ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE habits ADD COLUMN icon TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE alarms ADD COLUMN wakeCheck INTEGER NOT NULL DEFAULT 0",
+            "CREATE TABLE IF NOT EXISTS `places` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `radius` INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS `block_done` (`blockId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `at` INTEGER NOT NULL, `verified` INTEGER NOT NULL, PRIMARY KEY(`blockId`, `date`))",
+            "CREATE TABLE IF NOT EXISTS `day_log` (`date` INTEGER NOT NULL, `steps` INTEGER NOT NULL, `water` INTEGER NOT NULL, `mood` INTEGER NOT NULL, `note` TEXT NOT NULL, PRIMARY KEY(`date`))",
+            "CREATE TABLE IF NOT EXISTS `app_limits` (`pkg` TEXT NOT NULL, `minutes` INTEGER NOT NULL, PRIMARY KEY(`pkg`))",
+        ).forEach { db.execSQL(it) }
+    }
+}
+
 @Database(
     entities = [
         Alarm::class, RoutineBlock::class, Event::class, Subject::class, PeriodTime::class,
         Lesson::class, Holiday::class, Todo::class, Homework::class, Exam::class, Grade::class,
         Habit::class, HabitLog::class, SleepLog::class, FocusSession::class, ClockTimer::class,
+        Place::class, BlockDone::class, DayLog::class, AppLimit::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDb : RoomDatabase() {
@@ -168,12 +223,14 @@ abstract class AppDb : RoomDatabase() {
     abstract fun todos(): TodoDao
     abstract fun habits(): HabitDao
     abstract fun misc(): MiscDao
+    abstract fun track(): TrackDao
 
     companion object {
         @Volatile private var instance: AppDb? = null
         fun get(ctx: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "routine.db")
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(MIGRATION_1_2)
+                .fallbackToDestructiveMigrationOnDowngrade(true)
                 .build().also { instance = it }
         }
     }

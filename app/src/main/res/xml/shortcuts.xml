@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="sleep" android:enabled="true" android:icon="@drawable/ic_tile_sleep"
+        android:shortcutShortLabel="@string/tile_sleep">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.cuda.routine"
+            android:targetClass="com.cuda.routine.ui.MainActivity">
+            <extra android:name="tab" android:value="bedtime" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="steps" android:enabled="true" android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/steps">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.cuda.routine"
+            android:targetClass="com.cuda.routine.ui.MainActivity">
+            <extra android:name="tab" android:value="steps" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="screentime" android:enabled="true" android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/screen_time">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.cuda.routine"
+            android:targetClass="com.cuda.routine.ui.MainActivity">
+            <extra android:name="tab" android:value="screentime" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="alarms" android:enabled="true" android:icon="@drawable/ic_tile_nap"
+        android:shortcutShortLabel="@string/tab_alarms">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.cuda.routine"
+            android:targetClass="com.cuda.routine.ui.MainActivity">
+            <extra android:name="tab" android:value="alarms" />
+        </intent>
+    </shortcut>
+</shortcuts>
