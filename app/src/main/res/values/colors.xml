@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- App icon background: the lime behind the alarm clock. -->
-    <color name="ic_launcher_bg">#FFC8F31D</color>
+    <!-- App icon background: the blue behind the alarm clock. -->
+    <color name="ic_launcher_bg">#FF206DC5</color>
 </resources>
