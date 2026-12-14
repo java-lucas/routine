@@ -97,6 +97,7 @@ class NowReceiver : BroadcastReceiver() {
         const val SLEEP = "com.cuda.routine.NOW_SLEEP"
         const val WAKE = "com.cuda.routine.NOW_WAKE"
         const val CANCEL = "com.cuda.routine.NOW_CANCEL"
+        const val WATER = "com.cuda.routine.NOW_WATER"
     }
     override fun onReceive(ctx: Context, intent: Intent) {
         Prefs.init(ctx)
@@ -104,8 +105,14 @@ class NowReceiver : BroadcastReceiver() {
             SLEEP -> if (Prefs.sleepStart == 0L) Prefs.sleepStart = System.currentTimeMillis()
             CANCEL -> Prefs.sleepStart = 0
             WAKE -> Sleep.wake(ctx)
+            WATER -> App.save(ctx) {
+                val day = com.cuda.routine.data.today().toEpochDay()
+                val log = track().day(day) ?: com.cuda.routine.data.DayLog(day)
+                track().upsertDay(log.copy(water = log.water + 1))
+            }
         }
         NowCard.refresh(ctx)
+        App.io.launch { kotlinx.coroutines.delay(300); runCatching { com.cuda.routine.widget.Widgets.updateAll(ctx.applicationContext) } }
     }
 }
 

@@ -27,6 +27,7 @@ import com.cuda.routine.ui.DotText
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.Nav
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Stat
 import com.cuda.routine.ui.appear
 import java.time.LocalTime
@@ -53,7 +54,7 @@ fun BriefingScreen(back: () -> Unit, nav: Nav) {
     val openTodos = todos.filter { !it.done && (it.due ?: Long.MAX_VALUE) <= d.toEpochDay() }
     val hello = when (LocalTime.now().hour) { in 4..10 -> R.string.good_morning; in 11..17 -> R.string.good_afternoon; else -> R.string.good_evening }
 
-    Page(stringResource(R.string.briefing), onBack = back) {
+    Page(accent = Hue.Stats, title = stringResource(R.string.briefing), onBack = back) {
         item {
             Label(fmtDate(d).uppercase(), Modifier.appear())
             Spacer(Modifier.height(10.dp))

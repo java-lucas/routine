@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.Alarm
 import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
@@ -55,6 +56,7 @@ import com.cuda.routine.ui.Field
 import com.cuda.routine.ui.GhostBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Page
 import com.cuda.routine.ui.Pill
 import com.cuda.routine.ui.PillRow
@@ -92,7 +94,7 @@ fun AlarmsScreen() {
     }
 
     Page(
-        title = stringResource(R.string.tab_alarms),
+        title = stringResource(R.string.tab_alarms), accent = Hue.Alarm,
         sub = next?.let { stringResource(R.string.rings_in, fmtDuration(Duration.between(ZonedDateTime.now(), it.second).toMinutes().toInt() + 1)) }
             ?: stringResource(R.string.no_alarms_set),
         onAdd = { editing = Alarm(snoozeMin = Prefs.defSnooze, rampSec = Prefs.defRamp) },
@@ -112,10 +114,10 @@ fun AlarmsScreen() {
             }
             Spacer(Modifier.height(20.dp))
         }
-        if (alarms.isEmpty()) item { Empty(stringResource(R.string.no_alarms_yet)) }
+        if (alarms.isEmpty()) item { Empty(stringResource(R.string.no_alarms_yet), icon = Icons.Rounded.Alarm, accent = com.cuda.routine.ui.Hue.Alarm) }
         items(alarms, key = { it.id }) { a ->
             val nt = remember(a, holidays, now) { AlarmScheduler.nextTrigger(a, holidays) }
-            Card(Modifier.padding(bottom = 10.dp).animateContentSize(), onClick = { editing = a }) {
+            Card(Modifier.padding(bottom = 10.dp).animateContentSize(), onClick = { editing = a }, accent = if (a.enabled) Hue.Alarm else null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(

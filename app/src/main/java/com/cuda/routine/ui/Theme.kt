@@ -30,6 +30,54 @@ object C {
 
 fun tag(i: Int) = Color(TagColors[i.coerceIn(0, TagColors.size - 1)])
 
+/**
+ * One hue per feature. Every screen, tile and widget of a feature wears its hue, so you can tell
+ * them apart at a glance. Red stays reserved for "now" and alarms going off.
+ */
+object Hue {
+    val Alarm = Color(0xFFFFA94D)
+    val Sleep = Color(0xFF9D8CFF)
+    val Steps = Color(0xFF69DB7C)
+    val Focus = Color(0xFFFF8787)
+    val Habit = Color(0xFFFFD43B)
+    val School = Color(0xFF4DABF7)
+    val Screen = Color(0xFFF783AC)
+    val Water = Color(0xFF3BC9DB)
+    val Todo = Color(0xFFE9ECEF)
+    val Calendar = Color(0xFF74C0FC)
+    val Week = Color(0xFFB197FC)
+    val Place = Color(0xFF63E6BE)
+    val Blocker = Color(0xFFADB5BD)
+    val Stats = Color(0xFFFFC078)
+    val Clock = Color(0xFFDEE2E6)
+    val Exam = Color(0xFFFF922B)
+    val Grade = Color(0xFF94D82D)
+
+    fun of(route: String): Color = when (route) {
+        "alarms", "alarm" -> Alarm
+        "sleep", "bedtime", "nap" -> Sleep
+        "steps" -> Steps
+        "focus" -> Focus
+        "habits" -> Habit
+        "school", "subjects", "periods", "lesson", "holidays", "homework" -> School
+        "exams", "exam" -> Exam
+        "grades" -> Grade
+        "screentime" -> Screen
+        "journal" -> Water
+        "todos", "todo" -> Todo
+        "calendar", "event" -> Calendar
+        "week", "routine" -> Week
+        "places" -> Place
+        "blocker" -> Blocker
+        "stats", "briefing" -> Stats
+        "clock" -> Clock
+        else -> C.Text
+    }
+}
+
+/** A hue laid over black at low strength, for tinted surfaces that stay OLED-dark. */
+fun Color.wash(a: Float = 0.10f) = copy(alpha = a)
+
 private val Sans = FontFamily.SansSerif
 val Mono = FontFamily.Monospace
 

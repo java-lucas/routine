@@ -68,6 +68,7 @@ import com.cuda.routine.ui.Hx
 import com.cuda.routine.ui.IconBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.PillRow
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Page
 import com.cuda.routine.ui.SettingRow
 import com.cuda.routine.ui.Sheet
@@ -113,7 +114,7 @@ fun CalendarScreen() {
     }
 
     Page(
-        title = stringResource(R.string.tab_calendar),
+        title = stringResource(R.string.tab_calendar), accent = Hue.Calendar,
         actions = { IconBtn(Icons.Rounded.Today, stringResource(R.string.today)) { selected = today(); month = YearMonth.now() } },
         onAdd = { editing = Event(date = selected.toEpochDay(), start = 9 * 60, end = 10 * 60) },
     ) {

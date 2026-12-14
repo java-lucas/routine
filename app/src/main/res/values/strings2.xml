@@ -93,4 +93,8 @@
     <string name="auto_sleep_sub">No tap needed, even when your phone is in bedtime mode</string>
     <string name="place_nudge_after">Place nudge after start</string>
     <string name="tiles_hint">Add the Sleep and Nap 20 tiles: pull down the quick settings, tap edit, drag them in.</string>
+    <string name="w_on">On</string>
+    <string name="w_score">Takt score</string>
+    <string name="w_add_water">+1 water</string>
+    <string name="w_timers">Timers</string>
 </resources>

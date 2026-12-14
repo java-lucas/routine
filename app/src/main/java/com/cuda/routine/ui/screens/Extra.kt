@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.Search
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Context
@@ -66,6 +67,7 @@ import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
 import com.cuda.routine.ui.Nav
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.PillRow
 import com.cuda.routine.ui.SettingRow
 import com.cuda.routine.ui.Stat
@@ -107,7 +109,7 @@ fun StatsScreen(back: () -> Unit) {
     val routineMin = routine.sumOf { (it.end - it.start).coerceAtLeast(0) }
     val doneHabitPerDay = days.map { d -> logs.count { it.date == d.toEpochDay() }.toFloat() }
 
-    Page(stringResource(R.string.stats), onBack = back, sub = stringResource(R.string.last_7_days)) {
+    Page(accent = Hue.Stats, title = stringResource(R.string.stats), onBack = back, sub = stringResource(R.string.last_7_days)) {
         item {
             Card(Modifier.padding(bottom = 12.dp)) {
                 Row {
@@ -189,7 +191,7 @@ fun SearchScreen(back: () -> Unit, nav: Nav) {
 
     Page(stringResource(R.string.search), onBack = back) {
         item { Field(q, { q = it }, stringResource(R.string.search_hint)); Spacer(Modifier.height(12.dp)) }
-        if (q.trim().length >= 2 && hits.isEmpty()) item { com.cuda.routine.ui.Empty(stringResource(R.string.no_results)) }
+        if (q.trim().length >= 2 && hits.isEmpty()) item { com.cuda.routine.ui.Empty(stringResource(R.string.no_results), icon = Icons.Rounded.Search) }
         items(hits) { h ->
             ListRow(h.title, h.sub, color = tag(h.color), onClick = {
                 when (h.kind) {

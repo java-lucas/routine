@@ -97,6 +97,10 @@ import com.cuda.routine.ui.Page
 import com.cuda.routine.ui.Pill
 import com.cuda.routine.ui.press
 import com.cuda.routine.ui.tag
+import com.cuda.routine.ui.Hue
+import com.cuda.routine.ui.Tile
+import com.cuda.routine.ui.wash
+import androidx.compose.material.icons.rounded.Alarm
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -141,6 +145,7 @@ fun TodayScreen(nav: Nav) {
     val dayLogs by db.track().days().collectAsState(emptyList())
     val sleepLogs by db.misc().sleep().collectAsState(emptyList())
     val places by db.track().places().collectAsState(emptyList())
+    val focus by db.misc().focus().collectAsState(emptyList())
     val done = remember(doneList) { doneList.filter { it.date == d.toEpochDay() }.associateBy { it.blockId } }
     val screenMs by produceState<Long?>(null, now / 15) {
         value = if (com.cuda.routine.track.ScreenTime.permitted(ctx)) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -178,40 +183,64 @@ fun TodayScreen(nav: Nav) {
             IconBtn(Icons.Rounded.Apps, stringResource(R.string.more)) { nav.go("more") }
         },
     ) {
-        // Dot clock and the day's score.
+        // Hero: dot clock, the day's score, and the whole day as one dotted strip.
         item {
             val todayBlocks = routine.filter { it.day == d.dayOfWeek.value }
             val dueHabits = habits.filter { Days.has(it.days, d.dayOfWeek.value) }
             val habitDone = logs.count { it.date == d.toEpochDay() && dueHabits.any { h -> h.id == it.habitId } }
             val lastSleep = sleepLogs.firstOrNull { it.end > System.currentTimeMillis() - 20 * 3600_000L }
-            val steps = dayLogs.firstOrNull { it.date == d.toEpochDay() }?.steps ?: 0
+            val sleptMin = lastSleep?.let { ((it.end - it.start) / 60_000).toInt() }
+            val log = dayLogs.firstOrNull { it.date == d.toEpochDay() }
+            val steps = log?.steps ?: 0
+            val dayStart = d.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val focusMin = focus.filter { it.start >= dayStart }.sumOf { it.minutes }
             val score = com.cuda.routine.data.taktScore(
                 todayBlocks.count { it.id in done }, todayBlocks.size, habitDone, dueHabits.size,
-                steps, Prefs.stepGoal, lastSleep?.let { ((it.end - it.start) / 60_000).toInt() }, Prefs.sleepGoalMin, screenMs, Prefs.screenGoalMin,
+                steps, Prefs.stepGoal, sleptMin, Prefs.sleepGoalMin, screenMs, Prefs.screenGoalMin,
             )
-            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).appear(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    com.cuda.routine.ui.DotText(fmtTime(now), dot = 7.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (steps > 0) Label(stringResource(R.string.card_steps, steps), Modifier.press { nav.go("steps") })
-                        screenMs?.let { Label(com.cuda.routine.track.ScreenTime.fmt(it), Modifier.press { nav.go("screentime") }) }
+            Column(Modifier.fillMaxWidth().appear()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    com.cuda.routine.ui.DotText(fmtTime(now), dot = 7.dp, modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.press { nav.go("stats") }, contentAlignment = Alignment.Center) {
+                        com.cuda.routine.ui.DotRing(score.total / 100f, size = 88.dp, dots = 30, color = Hue.Stats, accentEnd = true)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            com.cuda.routine.ui.DotText("${score.total}", dot = 2.2.dp, faint = false)
+                            Spacer(Modifier.height(4.dp))
+                            Text("TAKT", style = MaterialTheme.typography.labelSmall, color = Hue.Stats)
+                        }
                     }
                 }
-                Box(Modifier.press { nav.go("stats") }, contentAlignment = Alignment.Center) {
-                    com.cuda.routine.ui.DotRing(score.total / 100f, size = 92.dp, dots = 30, accentEnd = true)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        com.cuda.routine.ui.DotText("${score.total}", dot = 2.2.dp, faint = false)
-                        Spacer(Modifier.height(4.dp))
-                        Text("TAKT", style = MaterialTheme.typography.labelSmall, color = C.Dim)
+                Spacer(Modifier.height(18.dp))
+                DayStrip(agenda, now)
+                Spacer(Modifier.height(22.dp))
+                val tiles = listOf<@Composable (Modifier) -> Unit>(
+                    { m -> Tile(stringResource(R.string.steps), "$steps", m, Hue.Steps, Icons.AutoMirrored.Rounded.DirectionsWalk,
+                        caption = "/ ${Prefs.stepGoal}", progress = steps / Prefs.stepGoal.coerceAtLeast(1).toFloat(), onClick = { nav.go("steps") }) },
+                    { m -> Tile(stringResource(R.string.sleep), sleptMin?.let { "${it / 60}:${"%02d".format(it % 60)}" } ?: "-:--", m, Hue.Sleep, Icons.Rounded.Bedtime,
+                        caption = if (Prefs.sleepStart > 0) stringResource(R.string.sleeping_since, fmtTime(Prefs.sleepStart)) else fmtDuration(Prefs.sleepGoalMin),
+                        progress = sleptMin?.let { it / Prefs.sleepGoalMin.coerceAtLeast(1).toFloat() }, onClick = { nav.go("sleep") }) },
+                    { m -> Tile(stringResource(R.string.habits), "$habitDone/${dueHabits.size}", m, Hue.Habit, Icons.Rounded.TrackChanges,
+                        progress = if (dueHabits.isEmpty()) null else habitDone / dueHabits.size.toFloat(), onClick = { nav.go("habits") }) },
+                    { m -> Tile(stringResource(R.string.focus), "$focusMin", m, Hue.Focus, Icons.Rounded.CenterFocusStrong,
+                        caption = stringResource(R.string.focus_today, fmtDuration(focusMin)), onClick = { nav.go("focus") }) },
+                    { m -> Tile(stringResource(R.string.journal), "${log?.water ?: 0}/${Prefs.waterGoal}", m, Hue.Water, Icons.Rounded.WaterDrop,
+                        progress = (log?.water ?: 0) / Prefs.waterGoal.coerceAtLeast(1).toFloat(), onClick = { nav.go("journal") }) },
+                    { m -> Tile(stringResource(R.string.screen_time), screenMs?.let { val mm = (it / 60_000).toInt(); "${mm / 60}:${"%02d".format(mm % 60)}" } ?: "-:--", m, Hue.Screen, Icons.Rounded.PhoneAndroid,
+                        progress = screenMs?.let { (it / 60_000f) / Prefs.screenGoalMin.coerceAtLeast(1) }, overIsBad = true, onClick = { nav.go("screentime") }) },
+                )
+                tiles.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { t -> t(Modifier.weight(1f)) }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
         }
         if (!healthy) item {
-            Card(Modifier.padding(bottom = 12.dp), onClick = { nav.go("settings") }) {
+            Card(Modifier.padding(bottom = 12.dp), onClick = { nav.go("settings") }, accent = C.Red) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.WarningAmber, null, tint = C.Text)
+                    Icon(Icons.Rounded.WarningAmber, null, tint = C.Red)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.fix_alarms_title), style = MaterialTheme.typography.titleMedium)
@@ -223,21 +252,25 @@ fun TodayScreen(nav: Nav) {
 
         // Next alarm
         item {
-            Card(Modifier.padding(bottom = 12.dp), onClick = { nav.tab("alarms") }) {
-                Label(stringResource(R.string.next_alarm))
-                Spacer(Modifier.height(6.dp))
+            Card(Modifier.padding(bottom = 12.dp), onClick = { nav.tab("alarms") }, accent = Hue.Alarm) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Alarm, null, tint = Hue.Alarm, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.next_alarm).uppercase(), style = MaterialTheme.typography.labelSmall, color = Hue.Alarm)
+                }
+                Spacer(Modifier.height(12.dp))
                 if (next == null) Text(stringResource(R.string.no_alarms_set), style = MaterialTheme.typography.headlineSmall, color = C.Dim)
                 else {
                     val (a, t) = next
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(fmtTime(t.hour * 60 + t.minute), style = MaterialTheme.typography.displayMedium)
-                        Spacer(Modifier.width(12.dp))
+                        com.cuda.routine.ui.DotText(fmtTime(t.hour * 60 + t.minute), dot = 5.dp, color = C.Text)
+                        Spacer(Modifier.weight(1f))
                         Text(
                             stringResource(R.string.in_time, fmtDuration(Duration.between(ZonedDateTime.now(), t).toMinutes().toInt().coerceAtLeast(0) + 1)),
-                            color = C.Dim, modifier = Modifier.padding(bottom = 8.dp),
+                            color = Hue.Alarm, style = MaterialTheme.typography.titleMedium,
                         )
                     }
-                    if (a.label.isNotBlank()) Text(a.label, color = C.Dim)
+                    if (a.label.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(a.label, color = C.Dim) }
                 }
             }
         }
@@ -263,7 +296,7 @@ fun TodayScreen(nav: Nav) {
         val current = agenda.firstOrNull { it.start != null && it.end != null && now in it.start until it.end }
         val upcoming = agenda.firstOrNull { it.start != null && it.start > now }
         if (current != null || upcoming != null) item {
-            Card(Modifier.padding(bottom = 12.dp).animateContentSize()) {
+            Card(Modifier.padding(bottom = 12.dp).animateContentSize(), accent = current?.let { tag(it.color) } ?: upcoming?.let { tag(it.color) }) {
                 if (current != null) {
                     Label(stringResource(R.string.now_label))
                     Spacer(Modifier.height(6.dp))
@@ -275,7 +308,7 @@ fun TodayScreen(nav: Nav) {
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
                         progress = { (now - current.start!!).toFloat() / (current.end!! - current.start!!).coerceAtLeast(1) },
-                        color = C.Text, trackColor = C.Line, gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        color = tag(current.color), trackColor = C.Line, gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                     )
                     if (upcoming != null) Spacer(Modifier.height(16.dp))
                 }
@@ -293,7 +326,7 @@ fun TodayScreen(nav: Nav) {
 
         // Agenda
         item { Label(stringResource(R.string.today_agenda), Modifier.padding(top = 12.dp, bottom = 4.dp)) }
-        if (agenda.isEmpty()) item { Text(stringResource(R.string.nothing_today), color = C.Faint, modifier = Modifier.padding(vertical = 12.dp)) }
+        if (agenda.isEmpty()) item { com.cuda.routine.ui.Empty(stringResource(R.string.nothing_today), icon = Icons.Rounded.EventNote, accent = Hue.Week, action = stringResource(R.string.add), onAction = { nav.tab("week") }) }
         itemsIndexed(agenda, key = { _, it -> "${it.kind}${it.id}" }) { i, it ->
             val isBlock = it.kind == AgendaItem.Kind.ROUTINE
             val dn = if (isBlock) done[it.id] else null
@@ -356,8 +389,9 @@ fun TodayScreen(nav: Nav) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     upcomingExams.forEach { e ->
                         val n = daysUntil(e.date.date()).toInt()
-                        Card(Modifier.weight(1f), pad = 14.dp, onClick = { nav.tab("school"); nav.go("exams") }) {
-                            Text("$n", style = MaterialTheme.typography.displayMedium)
+                        Card(Modifier.weight(1f), pad = 14.dp, onClick = { nav.tab("school"); nav.go("exams") }, accent = Hue.Exam) {
+                            com.cuda.routine.ui.DotText("$n", dot = 4.dp, faint = false)
+                            Spacer(Modifier.height(6.dp))
                             Text(pluralStringResource(R.plurals.days, n), color = C.Dim, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(6.dp))
                             Text(e.subjectId?.let { subjName[it] } ?: e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -371,7 +405,7 @@ fun TodayScreen(nav: Nav) {
         if (Prefs.sleepStart > 0 || now >= 20 * 60 || now < 3 * 60) item {
             Spacer(Modifier.height(20.dp))
             if (Prefs.sleepStart > 0) {
-                Card {
+                Card(accent = Hue.Sleep) {
                     Text(stringResource(R.string.sleeping_since, fmtTime(Prefs.sleepStart)), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -380,7 +414,7 @@ fun TodayScreen(nav: Nav) {
                     }
                 }
             } else {
-                GhostBtn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth(), icon = Icons.Rounded.Bedtime) { com.cuda.routine.extra.Sleep.toggle(ctx) }
+                GhostBtn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth(), icon = Icons.Rounded.Bedtime, color = Hue.Sleep) { com.cuda.routine.extra.Sleep.toggle(ctx) }
             }
         }
     }
@@ -439,13 +473,15 @@ fun MoreScreen(nav: Nav) {
         itemsIndexed(tiles.chunked(2)) { ri, row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).appear(ri), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (route, icon, label) ->
+                    val hue = Hue.of(route)
                     Column(
-                        Modifier.weight(1f).aspectRatio(1.35f).clip(RoundedCornerShape(16.dp)).background(C.Surface).border(1.dp, C.Line, RoundedCornerShape(16.dp))
+                        Modifier.weight(1f).aspectRatio(1.35f).clip(RoundedCornerShape(20.dp)).background(C.Surface).background(hue.wash(0.08f))
+                            .border(1.dp, hue.wash(0.22f), RoundedCornerShape(20.dp))
                             .press { nav.go(route) }.padding(18.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(Modifier.fillMaxWidth()) {
-                            Icon(icon, null, tint = C.Text, modifier = Modifier.size(26.dp))
+                            Icon(icon, null, tint = hue, modifier = Modifier.size(26.dp))
                             Spacer(Modifier.weight(1f))
                             if (route == "blocker" && Prefs.blocker) Box(Modifier.size(8.dp).clip(CircleShape).background(C.Red))
                         }
@@ -453,6 +489,53 @@ fun MoreScreen(nav: Nav) {
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+/**
+ * The day as one dotted line: every agenda block sits on it in its own colour, the past fades,
+ * and a red dot marks now.
+ */
+@Composable
+fun DayStrip(agenda: List<AgendaItem>, now: Int, modifier: Modifier = Modifier) {
+    val timed = agenda.filter { it.start != null }
+    val from = minOf(6 * 60, timed.minOfOrNull { it.start!! } ?: 6 * 60, now).let { it - it % 60 }
+    val to = 24 * 60
+    val blocks = timed.map { Triple(it.start!!, it.end ?: (it.start + 30), tag(it.color)) }
+    Column(modifier.fillMaxWidth()) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+            val span = (to - from).toFloat()
+            fun x(m: Int) = ((m - from) / span).coerceIn(0f, 1f) * size.width
+            val cy = size.height / 2
+            val step = 9.dp.toPx()
+            var px = step / 2
+            while (px < size.width) {
+                val past = px < x(now)
+                drawCircle(if (past) C.Line2 else C.Faint.copy(alpha = 0.55f), radius = 1.6.dp.toPx(), center = androidx.compose.ui.geometry.Offset(px, cy))
+                px += step
+            }
+            val h = 12.dp.toPx()
+            blocks.forEach { (s, e, col) ->
+                val x0 = x(s); val x1 = maxOf(x(e), x0 + h)
+                drawRoundRect(
+                    col.copy(alpha = if (e <= now) 0.35f else 1f),
+                    topLeft = androidx.compose.ui.geometry.Offset(x0, cy - h / 2),
+                    size = androidx.compose.ui.geometry.Size(x1 - x0, h),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2),
+                )
+            }
+            val nx = x(now)
+            drawLine(C.Red, androidx.compose.ui.geometry.Offset(nx, 0f), androidx.compose.ui.geometry.Offset(nx, size.height), strokeWidth = 2.dp.toPx())
+            drawCircle(C.Red, radius = 5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(nx, cy))
+            drawCircle(C.Bg, radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(nx, cy))
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            listOf(from, from + (to - from) / 3, from + 2 * (to - from) / 3, to).forEachIndexed { i, m ->
+                if (i > 0) Spacer(Modifier.weight(1f))
+                Text(fmtTime(m % (24 * 60)), style = MaterialTheme.typography.labelSmall, color = C.Faint)
             }
         }
     }

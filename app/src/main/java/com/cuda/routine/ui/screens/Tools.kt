@@ -1,5 +1,9 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -83,6 +87,7 @@ import com.cuda.routine.ui.IconBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Pill
 import com.cuda.routine.ui.PillRow
 import com.cuda.routine.ui.Sheet
@@ -115,7 +120,7 @@ fun TodosScreen(back: () -> Unit) {
         else -> todos.filter { it.done }
     }
     Page(
-        stringResource(R.string.todos), onBack = back,
+        stringResource(R.string.todos), onBack = back, accent = Hue.Todo,
         sub = stringResource(R.string.n_open, todos.count { !it.done }),
         actions = { if (filter == 3) IconBtn(Icons.Rounded.DeleteSweep, stringResource(R.string.clear_done)) { App.save(ctx) { todos().clearDone() } } },
         onAdd = { editing = Todo() },
@@ -124,7 +129,7 @@ fun TodosScreen(back: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Field(quick, { quick = it }, stringResource(R.string.quick_add)) }
                 Spacer(Modifier.width(8.dp))
-                IconBtn(androidx.compose.material.icons.Icons.Rounded.PlayArrow, filled = quick.isNotBlank(), size = 52.dp) {
+                IconBtn(Icons.Rounded.PlayArrow, filled = quick.isNotBlank(), size = 52.dp) {
                     if (quick.isNotBlank()) { val title = quick.trim(); quick = ""; App.save(ctx) { todos().upsert(Todo(title = title)) } }
                 }
             }
@@ -135,7 +140,7 @@ fun TodosScreen(back: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
         }
-        if (shown.isEmpty()) item { Empty(stringResource(R.string.nothing_here)) }
+        if (shown.isEmpty()) item { Empty(stringResource(R.string.nothing_here), icon = Icons.Rounded.Checklist, accent = com.cuda.routine.ui.Hue.Todo) }
         items(shown, key = { it.id }) { todo ->
             val sub = listOfNotNull(
                 todo.due?.let { d -> if (d < t && !todo.done) stringResource(R.string.overdue) else fmtDate(d.date()) + (todo.dueTime?.let { " " + fmtTime(it) } ?: "") },
@@ -184,8 +189,8 @@ fun HabitsScreen(back: () -> Unit) {
     var editing by remember { mutableStateOf<Habit?>(null) }
     val byHabit = logs.groupBy { it.habitId }.mapValues { e -> e.value.map { it.date }.toSet() }
     val days = (0..6).map { today().minusDays((6 - it).toLong()) }
-    Page(stringResource(R.string.habits), onBack = back, sub = stringResource(R.string.habits_sub), onAdd = { editing = Habit(color = habits.size % 8 + 1) }) {
-        if (habits.isEmpty()) item { Empty(stringResource(R.string.no_habits)) }
+    Page(accent = Hue.Habit, title = stringResource(R.string.habits), onBack = back, sub = stringResource(R.string.habits_sub), onAdd = { editing = Habit(color = habits.size % 8 + 1) }) {
+        if (habits.isEmpty()) item { Empty(stringResource(R.string.no_habits), icon = Icons.Rounded.TrackChanges, accent = com.cuda.routine.ui.Hue.Habit) }
         items(habits, key = { it.id }) { h ->
             val set = byHabit[h.id] ?: emptySet()
             val streak = habitStreak(h, set)
@@ -287,7 +292,7 @@ fun FocusScreen(back: () -> Unit) {
 
     val todayMin = sessions.filter { Instant.ofEpochMilli(it.start).atZone(ZoneId.systemDefault()).toLocalDate() == today() }.sumOf { it.minutes }
 
-    Page(stringResource(R.string.focus), onBack = back, sub = stringResource(R.string.focus_today, fmtDuration(todayMin))) {
+    Page(accent = Hue.Focus, title = stringResource(R.string.focus), onBack = back, sub = stringResource(R.string.focus_today, fmtDuration(todayMin))) {
         item {
             PillRow(
                 listOf(stringResource(R.string.focus), stringResource(R.string.short_break), stringResource(R.string.long_break)),
@@ -346,7 +351,7 @@ fun ClockScreen(back: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(33) } }
     var newMin by remember { mutableIntStateOf(5) }
 
-    Page(stringResource(R.string.clock), onBack = back) {
+    Page(accent = Hue.Clock, title = stringResource(R.string.clock), onBack = back) {
         item {
             PillRow(listOf(stringResource(R.string.stopwatch), stringResource(R.string.timers)), tab, { tab = it })
             Spacer(Modifier.height(24.dp))
@@ -386,7 +391,7 @@ fun ClockScreen(back: () -> Unit) {
                 }
             }
             val list = timers.filter { it.id != 999_000L }
-            if (list.isEmpty()) item { Empty(stringResource(R.string.no_timers)) }
+            if (list.isEmpty()) item { Empty(stringResource(R.string.no_timers), icon = Icons.Rounded.Timer, accent = com.cuda.routine.ui.Hue.Clock) }
             items(list, key = { it.id }) { t ->
                 val left = t.endAt?.let { it - now } ?: t.pausedLeft ?: (t.durationSec * 1000L)
                 Card(Modifier.padding(bottom = 10.dp)) {
@@ -459,7 +464,7 @@ fun SleepScreen(back: () -> Unit) {
     val avg = if (recorded.isEmpty()) 0f else recorded.average().toFloat()
     val goal = Prefs.sleepGoalMin / 60f
 
-    Page(stringResource(R.string.sleep), onBack = back, onAdd = { adding = true }) {
+    Page(accent = Hue.Sleep, title = stringResource(R.string.sleep), onBack = back, onAdd = { adding = true }) {
         item {
             Card(Modifier.padding(bottom = 14.dp)) {
                 Row {
@@ -483,7 +488,7 @@ fun SleepScreen(back: () -> Unit) {
                     }
                 }
             } else {
-                Btn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth().padding(bottom = 14.dp)) { Prefs.sleepStart = System.currentTimeMillis() }
+                Btn(stringResource(R.string.going_to_sleep), Modifier.fillMaxWidth().padding(bottom = 14.dp), color = Hue.Sleep) { Prefs.sleepStart = System.currentTimeMillis() }
             }
             Card(Modifier.padding(bottom = 14.dp)) {
                 Stepper(stringResource(R.string.sleep_goal), Prefs.sleepGoalMin, 300..720, 30, { fmtDuration(it) }) { Prefs.sleepGoalMin = it }
@@ -497,7 +502,7 @@ fun SleepScreen(back: () -> Unit) {
             }
             Label(stringResource(R.string.history), Modifier.padding(top = 8.dp))
         }
-        if (sleep.isEmpty()) item { Empty(stringResource(R.string.no_sleep)) }
+        if (sleep.isEmpty()) item { Empty(stringResource(R.string.no_sleep), icon = Icons.Rounded.Bedtime, accent = com.cuda.routine.ui.Hue.Sleep) }
         items(sleep.take(30), key = { it.id }) { s ->
             val d = Instant.ofEpochMilli(s.end).atZone(zone).toLocalDate()
             ListRow(
