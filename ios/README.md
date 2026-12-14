@@ -68,7 +68,7 @@ python ios/tools/strings.py
 | Max snoozes, volume, fade in, vibrate | Not available in AlarmKit; snooze length works |
 | Custom ringtone from any file | Import an audio file (`.caf`, `.wav`, `.aiff`, `.m4a`, max 30 s) |
 | Quick Settings tiles | Control Center controls (Sleep, Nap 20) |
-| Lock-screen card | "Now" lock-screen widget, plus a sleep Live Activity |
+| Lock-screen card with a sleep button | "Now" and "Sleep" lock-screen widgets (tap Sleep to start or end the night), plus a sleep Live Activity |
 | Step sensor | Core Motion pedometer (7 days of history) |
 | Geofences + OpenStreetMap | Core Location `CLMonitor` + Apple Maps |
 | Usage stats per app | Screen Time: usage view and limits on apps you pick; the total doesn't count in the Takt score |

@@ -11,6 +11,7 @@ struct TaktWidgets: WidgetBundle {
         TodayWidget()
         StepsWidget()
         NowWidget()
+        SleepWidget()
         SleepControl()
         NapControl()
         SleepLiveActivity()
@@ -23,6 +24,7 @@ struct TaktWidgets: WidgetBundle {
 struct TaktEntry: TimelineEntry {
     var date: Date
     var file: BackupFile
+    var sleepStart: Int64 = 0
 }
 
 private func freshFile() -> BackupFile {
@@ -36,7 +38,8 @@ struct TaktProvider: TimelineProvider {
     func placeholder(in context: Context) -> TaktEntry { TaktEntry(date: Date(), file: BackupFile()) }
 
     func getSnapshot(in context: Context, completion: @escaping (TaktEntry) -> Void) {
-        completion(TaktEntry(date: Date(), file: freshFile()))
+        let f = freshFile()
+        completion(TaktEntry(date: Date(), file: f, sleepStart: Prefs.shared.sleepStart))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TaktEntry>) -> Void) {
@@ -52,7 +55,7 @@ struct TaktProvider: TimelineProvider {
             }
         }
         dates.append(today.plus(1).at(0))
-        let entries = Array(Set(dates)).sorted().prefix(40).map { TaktEntry(date: $0, file: f) }
+        let entries = Array(Set(dates)).sorted().prefix(40).map { TaktEntry(date: $0, file: f, sleepStart: Prefs.shared.sleepStart) }
         completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(30 * 60))))
     }
 }
@@ -247,6 +250,57 @@ struct NowView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: Sleep button (lock screen)
+
+/// A tap target for the lock screen: start sleep before bed, tap again when you wake up.
+struct SleepWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "sleep", provider: TaktProvider()) { e in
+            SleepButtonView(entry: e).taktBackground()
+        }
+        .configurationDisplayName(L("sleep"))
+        .description(L("ios_widget_sleep_desc"))
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .systemSmall])
+    }
+}
+
+struct SleepButtonView: View {
+    var entry: TaktEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let sleeping = entry.sleepStart > 0
+        let since = fmtTime(minOfDay(msDate(entry.sleepStart)))
+        Button(intent: SleepToggleIntent(value: !sleeping)) {
+            switch family {
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: sleeping ? "sun.max.fill" : "moon.zzz.fill").font(.title2).widgetAccentable()
+                }
+            case .accessoryRectangular:
+                HStack(spacing: 8) {
+                    Image(systemName: sleeping ? "sun.max.fill" : "moon.zzz.fill").font(.title2).widgetAccentable()
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(sleeping ? L("im_awake") : L("going_to_sleep")).font(.headline).lineLimit(1)
+                        if sleeping { Text(L("sleeping_since", since)).font(.caption).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                }
+            default:
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(systemName: sleeping ? "sun.max.fill" : "moon.zzz.fill").font(.title).foregroundStyle(sleeping ? C.text : C.red)
+                    Spacer(minLength: 0)
+                    Text(sleeping ? L("im_awake") : L("going_to_sleep")).font(.system(size: 15, weight: .semibold)).foregroundStyle(C.text)
+                    if sleeping { Text(L("sleeping_since", since)).font(.system(size: 11)).foregroundStyle(C.dim) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 

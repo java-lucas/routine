@@ -39,3 +39,4 @@
 "ios_now" = "Jetzt";
 "ios_next" = "Als Nächstes";
 "ios_until" = "bis %@";
+"ios_widget_sleep_desc" = "Tippen, wenn du schlafen gehst, und nochmal beim Aufwachen";

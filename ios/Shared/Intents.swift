@@ -39,6 +39,7 @@ struct SleepToggleIntent: SetValueIntent, LiveActivityIntent {
     @Parameter(title: "Sleeping") var value: Bool
 
     init() {}
+    init(value: Bool) { self.value = value }
 
     func perform() async throws -> some IntentResult {
         Store.shared.reloadIfChanged()

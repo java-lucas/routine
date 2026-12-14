@@ -39,3 +39,4 @@
 "ios_now" = "Now";
 "ios_next" = "Next";
 "ios_until" = "until %@";
+"ios_widget_sleep_desc" = "Tap when you go to sleep and again when you wake up";
