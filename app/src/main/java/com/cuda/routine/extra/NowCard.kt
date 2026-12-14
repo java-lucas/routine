@@ -75,7 +75,7 @@ object NowCard {
                 alarm?.let { ctx.getString(R.string.card_alarm, fmtTime(it.second.hour * 60 + it.second.minute)) },
                 if (steps > 0) ctx.getString(R.string.card_steps, steps) else null,
             ).joinToString("  /  ")
-            if (now >= 19 * 60 || now < 4 * 60) b.addAction(0, ctx.getString(R.string.going_to_sleep), receiver(ctx, NowReceiver.SLEEP, 3))
+            b.addAction(0, ctx.getString(R.string.going_to_sleep), receiver(ctx, NowReceiver.SLEEP, 3))
         }
         b.setContentTitle(title).setContentText(text)
         if (cur != null && Prefs.sleepStart == 0L) b.setProgress(cur.end!! - cur.start!!, now - cur.start, false)
@@ -97,6 +97,7 @@ class NowReceiver : BroadcastReceiver() {
         const val SLEEP = "com.cuda.routine.NOW_SLEEP"
         const val WAKE = "com.cuda.routine.NOW_WAKE"
         const val CANCEL = "com.cuda.routine.NOW_CANCEL"
+        const val WATER = "com.cuda.routine.NOW_WATER"
     }
     override fun onReceive(ctx: Context, intent: Intent) {
         Prefs.init(ctx)
@@ -104,8 +105,14 @@ class NowReceiver : BroadcastReceiver() {
             SLEEP -> if (Prefs.sleepStart == 0L) Prefs.sleepStart = System.currentTimeMillis()
             CANCEL -> Prefs.sleepStart = 0
             WAKE -> Sleep.wake(ctx)
+            WATER -> App.save(ctx) {
+                val day = com.cuda.routine.data.today().toEpochDay()
+                val log = track().day(day) ?: com.cuda.routine.data.DayLog(day)
+                track().upsertDay(log.copy(water = log.water + 1))
+            }
         }
         NowCard.refresh(ctx)
+        App.io.launch { kotlinx.coroutines.delay(300); runCatching { com.cuda.routine.widget.Widgets.updateAll(ctx.applicationContext) } }
     }
 }
 

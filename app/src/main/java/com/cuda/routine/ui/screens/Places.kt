@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.Place
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,6 +45,7 @@ import com.cuda.routine.ui.GhostBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Sheet
 import com.cuda.routine.ui.SheetActions
 import com.cuda.routine.ui.SheetTitle
@@ -64,9 +66,9 @@ import org.osmdroid.views.overlay.Polygon
 fun PlacesScreen(back: () -> Unit) {
     val places by db().track().places().collectAsState(emptyList())
     var editing by remember { mutableStateOf<Place?>(null) }
-    Page(stringResource(R.string.places), onBack = back, sub = stringResource(R.string.places_sub), onAdd = { editing = Place() }) {
+    Page(accent = Hue.Place, title = stringResource(R.string.places), onBack = back, sub = stringResource(R.string.places_sub), onAdd = { editing = Place() }) {
         item { LocationPermsCard() }
-        if (places.isEmpty()) item { Empty(stringResource(R.string.no_places)) }
+        if (places.isEmpty()) item { Empty(stringResource(R.string.no_places), icon = Icons.Rounded.Place, accent = com.cuda.routine.ui.Hue.Place) }
         itemsIndexed(places, key = { _, p -> p.id }) { i, p ->
             ListRow(p.name, p.address.ifBlank { null }, Modifier.appear(i), lead = { Icon(Icons.Outlined.Place, null, tint = C.Text) }, onClick = { editing = p })
         }

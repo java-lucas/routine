@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -50,6 +51,7 @@ import com.cuda.routine.ui.Field
 import com.cuda.routine.ui.IconBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Page
 import com.cuda.routine.ui.PillRow
 import com.cuda.routine.ui.SettingRow
@@ -72,7 +74,7 @@ fun WeekScreen() {
     val planned = dayBlocks.filter { !it.untimed }.sumOf { (it.end - it.start).coerceAtLeast(0) }
 
     Page(
-        title = stringResource(R.string.week_title),
+        title = stringResource(R.string.week_title), accent = Hue.Week,
         sub = stringResource(R.string.week_sub),
         actions = {
             IconBtn(Icons.Rounded.ContentCopy, stringResource(R.string.copy_day)) { copying = true }
@@ -92,7 +94,7 @@ fun WeekScreen() {
                 if (planned > 0) Label(stringResource(R.string.planned, fmtDuration(planned)))
             }
         }
-        if (dayBlocks.isEmpty()) item { Empty(stringResource(R.string.no_blocks)) }
+        if (dayBlocks.isEmpty()) item { Empty(stringResource(R.string.no_blocks), icon = Icons.Rounded.ViewWeek, accent = com.cuda.routine.ui.Hue.Week) }
         itemsIndexed(dayBlocks, key = { _, it -> it.id }) { i, b ->
             val place = b.placeId?.let { id -> places.firstOrNull { it.id == id }?.name }
             ListRow(

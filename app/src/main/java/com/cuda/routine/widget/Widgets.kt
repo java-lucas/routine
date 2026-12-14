@@ -36,6 +36,7 @@ object Widgets {
             todayIds.forEach { mgr.updateAppWidget(it, v) }
         }
         DotWidgets.update(ctx)
+        FeatureWidgets.update(ctx)
     }
 
     private fun open(ctx: Context, tab: String) = PendingIntent.getActivity(

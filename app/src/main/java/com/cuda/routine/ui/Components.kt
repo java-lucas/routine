@@ -119,12 +119,12 @@ fun Modifier.press(enabled: Boolean = true, haptic: Int = Hx.TAP, onClick: () ->
 }
 
 @Composable
-fun Btn(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
+fun Btn(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, color: Color = C.Text, onClick: () -> Unit) {
     Row(
         modifier
             .height(52.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (enabled) C.Text else C.Surface2)
+            .background(if (enabled) color else C.Surface2)
             .press(enabled, Hx.CONFIRM, onClick)
             .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -141,7 +141,7 @@ fun GhostBtn(text: String, modifier: Modifier = Modifier, icon: ImageVector? = n
         modifier
             .height(52.dp)
             .clip(RoundedCornerShape(50))
-            .border(1.dp, C.Line2, RoundedCornerShape(50))
+            .border(1.dp, if (color == C.Text) C.Line2 else color.wash(0.45f), RoundedCornerShape(50))
             .press(onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,13 +165,15 @@ fun IconBtn(icon: ImageVector, desc: String? = null, modifier: Modifier = Modifi
 }
 
 @Composable
-fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp = 18.dp, accent: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(C.Surface)
-            .border(1.dp, C.Line, RoundedCornerShape(16.dp))
+            .then(if (accent != null) Modifier.background(accent.wash(0.09f)) else Modifier)
+            .border(1.dp, accent?.wash(0.28f) ?: C.Line, shape)
             .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
             .padding(pad),
         content = content,
@@ -475,9 +477,77 @@ fun Confirm(title: String, text: String? = null, confirm: String = stringResourc
 }
 
 @Composable
-fun Empty(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = C.Faint, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+fun Empty(
+    text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, accent: Color = C.Dim,
+    action: String? = null, onAction: (() -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (icon != null) {
+            Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+                DotField(accent, Modifier.matchParentSize(), round = true)
+                Box(Modifier.size(64.dp).clip(CircleShape).background(C.Bg).border(1.dp, accent.wash(0.5f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = accent, modifier = Modifier.size(30.dp))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Text(text, color = C.Dim, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+        if (action != null && onAction != null) {
+            Spacer(Modifier.height(18.dp))
+            GhostBtn(action, icon = Icons.Rounded.Add, color = accent, onClick = onAction)
+        }
+    }
+}
+
+/**
+ * A halftone field of dots, the house texture. Dots grow toward one corner (or the middle when
+ * [round]) and fade out, so a feature's hue can own a region without becoming a flat fill.
+ */
+@Composable
+fun DotField(color: Color, modifier: Modifier = Modifier, step: Dp = 11.dp, round: Boolean = false, strength: Float = 1f) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val st = step.toPx()
+        val cols = (size.width / st).toInt() + 1
+        val rows = (size.height / st).toInt() + 1
+        val maxR = st * 0.36f
+        val cx = if (round) size.width / 2 else size.width
+        val cy = if (round) size.height / 2 else 0f
+        val reach = if (round) minOf(size.width, size.height) / 2 else kotlin.math.hypot(size.width, size.height) * 0.62f
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val x = c * st + st / 2; val y = r * st + st / 2
+            val d = kotlin.math.hypot(x - cx, y - cy) / reach
+            if (d >= 1f) continue
+            val k = (1f - d)
+            drawCircle(color.copy(alpha = (0.12f + 0.55f * k) * strength), radius = maxR * (0.25f + 0.75f * k), center = androidx.compose.ui.geometry.Offset(x, y))
+        }
+    }
+}
+
+/** A live feature tile: hue, icon, a dot-matrix value and a caption. */
+@Composable
+fun Tile(
+    label: String, value: String, modifier: Modifier = Modifier, hue: Color = C.Text, icon: ImageVector? = null,
+    caption: String? = null, progress: Float? = null, overIsBad: Boolean = false, onClick: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).background(C.Surface).background(hue.wash(0.08f)).border(1.dp, hue.wash(0.22f), shape)
+            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier).padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) { Icon(icon, null, tint = hue, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = hue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(14.dp))
+        DotText(value, dot = 3.4.dp, color = C.Text, faint = false)
+        if (caption != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(caption, style = MaterialTheme.typography.bodyMedium, color = C.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (progress != null) {
+            Spacer(Modifier.height(12.dp))
+            SegBar(progress.coerceAtMost(if (overIsBad) Float.MAX_VALUE else 1f), segments = 14, color = hue, over = overIsBad && progress > 1f)
+        }
     }
 }
 
@@ -490,11 +560,13 @@ fun Page(
     title: String,
     onBack: (() -> Unit)? = null,
     sub: String? = null,
+    accent: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
     onAdd: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(C.Bg)) {
+        if (accent != null) DotField(accent, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).height(240.dp), step = 12.dp, strength = 0.55f)
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
@@ -509,8 +581,8 @@ fun Page(
                     Text(title, style = MaterialTheme.typography.displayMedium, modifier = Modifier.weight(1f, fill = false))
                     Box(Modifier.padding(start = 6.dp, bottom = 12.dp).size(8.dp).clip(CircleShape).background(C.Red))
                 }
-                if (sub != null) Text(sub, style = MaterialTheme.typography.bodyLarge, color = C.Dim, modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(20.dp))
+                if (sub != null) Text(sub, style = MaterialTheme.typography.bodyLarge, color = accent ?: C.Dim, modifier = Modifier.padding(top = 4.dp))
+                Spacer(Modifier.height(24.dp))
             }
             content()
         }
@@ -525,9 +597,9 @@ fun Page(
 }
 
 @Composable
-fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+fun Stat(value: String, label: String, modifier: Modifier = Modifier, hue: Color? = null) {
     Column(modifier) {
-        Text(value, style = MaterialTheme.typography.headlineLarge)
+        Text(value, style = MaterialTheme.typography.headlineLarge, color = hue ?: C.Text)
         Text(label, style = MaterialTheme.typography.bodyMedium, color = C.Dim)
     }
 }

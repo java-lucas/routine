@@ -93,4 +93,8 @@
     <string name="auto_sleep_sub">Ohne Tippen, auch im Schlafenszeit-Modus</string>
     <string name="place_nudge_after">Ort-Erinnerung nach Start</string>
     <string name="tiles_hint">Füg die Kacheln Schlafen und Nap 20 hinzu: Schnelleinstellungen runterziehen, Bearbeiten, reinziehen.</string>
+    <string name="w_on">An</string>
+    <string name="w_score">Takt-Score</string>
+    <string name="w_add_water">+1 Wasser</string>
+    <string name="w_timers">Timer</string>
 </resources>

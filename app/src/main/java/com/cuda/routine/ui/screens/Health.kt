@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import android.Manifest
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -74,6 +75,7 @@ import com.cuda.routine.ui.Hx
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.SegBar
 import com.cuda.routine.ui.Stat
 import com.cuda.routine.ui.Stepper
@@ -107,8 +109,8 @@ fun StepsScreen(back: () -> Unit) {
         onDispose { sm?.unregisterListener(l) }
     }
 
-    Page(stringResource(R.string.steps), onBack = back) {
-        if (!Steps.available(ctx)) item { Empty(stringResource(R.string.no_step_sensor)) }
+    Page(accent = Hue.Steps, title = stringResource(R.string.steps), onBack = back) {
+        if (!Steps.available(ctx)) item { Empty(stringResource(R.string.no_step_sensor), icon = Icons.AutoMirrored.Rounded.DirectionsWalk, accent = com.cuda.routine.ui.Hue.Steps) }
         else if (!allowed) item {
             Card(Modifier.padding(bottom = 16.dp)) {
                 Text(stringResource(R.string.steps_perm), style = MaterialTheme.typography.titleMedium)
@@ -158,7 +160,7 @@ fun ScreenTimeScreen(back: () -> Unit) {
     var limitFor by remember { mutableStateOf<ScreenTime.AppUse?>(null) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); tick++ } }
 
-    Page(stringResource(R.string.screen_time), onBack = back) {
+    Page(accent = Hue.Screen, title = stringResource(R.string.screen_time), onBack = back) {
         if (!allowed) {
             item {
                 Card {
@@ -243,7 +245,7 @@ fun JournalScreen(back: () -> Unit) {
     val moods = listOf(R.string.mood_0, R.string.mood_1, R.string.mood_2, R.string.mood_3, R.string.mood_4)
     fun save(x: DayLog) = App.save(ctx) { track().upsertDay(x) }
 
-    Page(stringResource(R.string.journal), onBack = back) {
+    Page(accent = Hue.Water, title = stringResource(R.string.journal), onBack = back) {
         item { Label(stringResource(R.string.water), Modifier.padding(bottom = 12.dp)) }
         item {
             Row(Modifier.fillMaxWidth().appear(), verticalAlignment = Alignment.CenterVertically) {

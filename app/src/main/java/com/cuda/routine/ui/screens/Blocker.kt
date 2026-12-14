@@ -32,6 +32,7 @@ import com.cuda.routine.ui.DotText
 import com.cuda.routine.ui.GhostBtn
 import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Stepper
 import com.cuda.routine.ui.appear
 import kotlinx.coroutines.delay
@@ -48,7 +49,7 @@ fun BlockerScreen(back: () -> Unit) {
         if (countdown > 0) { delay(1000); countdown-- }
         else if (countdown == 0) { Prefs.blocker = false; BlockerService.stop(ctx); on = false; countdown = -1 }
     }
-    Page(stringResource(R.string.blocker_title), onBack = back, sub = stringResource(R.string.blocker_sub)) {
+    Page(accent = Hue.Blocker, title = stringResource(R.string.blocker_title), onBack = back, sub = stringResource(R.string.blocker_sub)) {
         item {
             Card(Modifier.appear()) {
                 Label(stringResource(R.string.status))

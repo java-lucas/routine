@@ -103,6 +103,66 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_steps_info" />
         </receiver>
+        <receiver android:name=".widget.RoutineWidget" android:exported="false" android:label="@string/week_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_routine_info" />
+        </receiver>
+        <receiver android:name=".widget.CalendarWidget" android:exported="false" android:label="@string/tab_calendar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calendar_info" />
+        </receiver>
+        <receiver android:name=".widget.TimetableWidget" android:exported="false" android:label="@string/timetable">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_timetable_info" />
+        </receiver>
+        <receiver android:name=".widget.HomeworkWidget" android:exported="false" android:label="@string/homework">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_homework_info" />
+        </receiver>
+        <receiver android:name=".widget.ExamsWidget" android:exported="false" android:label="@string/exams">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_exams_info" />
+        </receiver>
+        <receiver android:name=".widget.GradesWidget" android:exported="false" android:label="@string/grades">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_grades_info" />
+        </receiver>
+        <receiver android:name=".widget.TodosWidget" android:exported="false" android:label="@string/todos">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_todos_info" />
+        </receiver>
+        <receiver android:name=".widget.HabitsWidget" android:exported="false" android:label="@string/habits">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_habits_info" />
+        </receiver>
+        <receiver android:name=".widget.FocusWidget" android:exported="false" android:label="@string/focus">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_focus_info" />
+        </receiver>
+        <receiver android:name=".widget.TimersWidget" android:exported="false" android:label="@string/w_timers">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_timers_info" />
+        </receiver>
+        <receiver android:name=".widget.SleepWidget" android:exported="false" android:label="@string/sleep">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sleep_info" />
+        </receiver>
+        <receiver android:name=".widget.WaterWidget" android:exported="false" android:label="@string/water">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_water_info" />
+        </receiver>
+        <receiver android:name=".widget.ScreenWidget" android:exported="false" android:label="@string/screen_time">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_screen_info" />
+        </receiver>
+        <receiver android:name=".widget.BlockerWidget" android:exported="false" android:label="@string/blocker_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_blocker_info" />
+        </receiver>
+        <receiver android:name=".widget.ScoreWidget" android:exported="false" android:label="@string/w_score">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_score_info" />
+        </receiver>
 
         <receiver android:name=".track.GeofenceReceiver" android:exported="false" />
         <receiver android:name=".extra.NowReceiver" android:exported="false" />

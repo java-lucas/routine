@@ -47,7 +47,8 @@
 - **Blocker**: a local DNS filter that blocks adult sites in every browser, with a delay before it turns off
 - **Sleep from anywhere**: quick settings tile, lock screen card, or auto start at bedtime
 - **Lock screen card**: what's on now and your next alarm
-- **Dot widgets**: next alarm and a steps ring, for the home screen and lock screen
+- **Widgets for every feature**: next alarm, steps ring, routine, calendar, timetable, homework, exams, grades, to-dos, habits, focus, timers, sleep (with a Going to sleep button), water (+1 button), screen time, blocker and Takt score, for the home screen and lock screen
+- **A colour per feature**: every screen, tile and widget of a feature wears its own hue, with a dotted halftone corner; red stays reserved for "now"
 - **Day log**: water, mood and one line about the day
 - **Shortcuts**: long press the icon for sleep, steps, screen time, alarms
 - **Faster**: release build with R8, about 3 MB

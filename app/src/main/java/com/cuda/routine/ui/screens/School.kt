@@ -1,5 +1,6 @@
 package com.cuda.routine.ui.screens
 
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,7 @@ import com.cuda.routine.ui.Label
 import com.cuda.routine.ui.ListRow
 import com.cuda.routine.ui.Nav
 import com.cuda.routine.ui.Page
+import com.cuda.routine.ui.Hue
 import com.cuda.routine.ui.Pill
 import com.cuda.routine.ui.PillRow
 import com.cuda.routine.ui.Sheet
@@ -102,7 +104,7 @@ fun SchoolScreen(nav: Nav) {
     val now = minuteTick()
 
     Page(
-        title = stringResource(R.string.timetable),
+        title = stringResource(R.string.timetable), accent = Hue.School,
         sub = if (Prefs.abWeeks) stringResource(R.string.this_week_is, if (thisWeek == 1) "A" else "B") else null,
     ) {
         item {
@@ -199,7 +201,7 @@ private fun LessonEditor(day: Int, period: Int, viewWeek: Int, existing: List<Le
     var week by remember { mutableIntStateOf(cur?.week ?: 0) }
     Sheet(onDismiss) {
         SheetTitle("${dayShort(day)}, ${stringResource(R.string.period_n, period)}")
-        if (subjects.isEmpty()) Empty(stringResource(R.string.add_subjects_first))
+        if (subjects.isEmpty()) Empty(stringResource(R.string.add_subjects_first), icon = Icons.Rounded.School, accent = com.cuda.routine.ui.Hue.School)
         Label(stringResource(R.string.subject))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             subjects.forEach { sb -> Pill(sb.name, subjectId == sb.id) { subjectId = sb.id } }
@@ -230,8 +232,8 @@ private fun LessonEditor(day: Int, period: Int, viewWeek: Int, existing: List<Le
 fun SubjectsScreen(back: () -> Unit) {
     val subjects by db().school().subjects().collectAsState(emptyList())
     var editing by remember { mutableStateOf<Subject?>(null) }
-    Page(stringResource(R.string.subjects), onBack = back, onAdd = { editing = Subject(color = (subjects.size % 8) + 1) }) {
-        if (subjects.isEmpty()) item { Empty(stringResource(R.string.no_subjects)) }
+    Page(accent = Hue.School, title = stringResource(R.string.subjects), onBack = back, onAdd = { editing = Subject(color = (subjects.size % 8) + 1) }) {
+        if (subjects.isEmpty()) item { Empty(stringResource(R.string.no_subjects), icon = Icons.Rounded.School, accent = com.cuda.routine.ui.Hue.School) }
         items(subjects, key = { it.id }) { s ->
             ListRow(s.name, listOf(s.teacher, s.room).filter { it.isNotBlank() }.joinToString("  /  "), color = tag(s.color), onClick = { editing = s })
         }
@@ -263,7 +265,7 @@ private fun SubjectEditor(initial: Subject, onDismiss: () -> Unit) {
 fun PeriodsScreen(back: () -> Unit) {
     val ctx = LocalContext.current
     val periods by db().school().periods().collectAsState(emptyList())
-    Page(stringResource(R.string.periods), sub = stringResource(R.string.periods_sub), onBack = back, onAdd = {
+    Page(accent = Hue.School, title = stringResource(R.string.periods), sub = stringResource(R.string.periods_sub), onBack = back, onAdd = {
         val last = periods.lastOrNull()
         val start = (last?.end ?: (8 * 60 - 5)) + 5
         App.save(ctx) { school().upsertPeriod(PeriodTime((last?.number ?: 0) + 1, start, start + 45)) }
@@ -288,10 +290,10 @@ fun PeriodsScreen(back: () -> Unit) {
 fun HolidaysScreen(back: () -> Unit) {
     val holidays by db().school().holidays().collectAsState(emptyList())
     var editing by remember { mutableStateOf<Holiday?>(null) }
-    Page(stringResource(R.string.holidays), sub = stringResource(R.string.holidays_sub), onBack = back, onAdd = {
+    Page(accent = Hue.School, title = stringResource(R.string.holidays), sub = stringResource(R.string.holidays_sub), onBack = back, onAdd = {
         editing = Holiday(start = today().toEpochDay(), end = today().plusDays(6).toEpochDay())
     }) {
-        if (holidays.isEmpty()) item { Empty(stringResource(R.string.no_holidays)) }
+        if (holidays.isEmpty()) item { Empty(stringResource(R.string.no_holidays), icon = Icons.Rounded.BeachAccess, accent = com.cuda.routine.ui.Hue.School) }
         items(holidays, key = { it.id }) { h ->
             val past = h.end < today().toEpochDay()
             val n = daysUntil(h.start.date()).toInt()
@@ -342,8 +344,8 @@ fun HomeworkScreen(back: () -> Unit) {
     var showDone by remember { mutableStateOf(false) }
     val open = homework.filter { !it.done }
     val done = homework.filter { it.done }
-    Page(stringResource(R.string.homework), onBack = back, onAdd = { editing = Homework(due = today().plusDays(1).toEpochDay()) }) {
-        if (open.isEmpty()) item { Empty(stringResource(R.string.no_homework)) }
+    Page(accent = Hue.School, title = stringResource(R.string.homework), onBack = back, onAdd = { editing = Homework(due = today().plusDays(1).toEpochDay()) }) {
+        if (open.isEmpty()) item { Empty(stringResource(R.string.no_homework), icon = Icons.Rounded.EditNote, accent = com.cuda.routine.ui.Hue.School) }
         items(open, key = { it.id }) { h ->
             val n = daysUntil(h.due.date()).toInt()
             ListRow(
@@ -392,8 +394,8 @@ fun ExamsScreen(back: () -> Unit) {
     var editing by remember { mutableStateOf<Exam?>(null) }
     val upcoming = exams.filter { it.date >= today().toEpochDay() }
     val past = exams.filter { it.date < today().toEpochDay() }.reversed()
-    Page(stringResource(R.string.exams), onBack = back, onAdd = { editing = Exam(date = today().plusDays(7).toEpochDay()) }) {
-        if (exams.isEmpty()) item { Empty(stringResource(R.string.no_exams)) }
+    Page(accent = Hue.Exam, title = stringResource(R.string.exams), onBack = back, onAdd = { editing = Exam(date = today().plusDays(7).toEpochDay()) }) {
+        if (exams.isEmpty()) item { Empty(stringResource(R.string.no_exams), icon = Icons.Rounded.EventNote, accent = com.cuda.routine.ui.Hue.Exam) }
         items(upcoming, key = { it.id }) { e ->
             val n = daysUntil(e.date.date()).toInt()
             Card(Modifier.padding(bottom = 10.dp), onClick = { editing = e }) {
@@ -446,7 +448,7 @@ fun GradesScreen(back: () -> Unit) {
     val perSubject = subjects.mapNotNull { sb -> School.average(grades.filter { it.subjectId == sb.id })?.let { sb to it } }
     val overall = if (perSubject.isEmpty()) null else perSubject.map { it.second }.average()
 
-    Page(stringResource(R.string.grades), onBack = back, onAdd = if (subjects.isEmpty()) null else ({
+    Page(accent = Hue.Grade, title = stringResource(R.string.grades), onBack = back, onAdd = if (subjects.isEmpty()) null else ({
         editing = Grade(subjectId = openSubject ?: subjects.first().id, value = if (points) 10.0 else 2.0, date = today().toEpochDay())
     })) {
         item {
@@ -459,7 +461,7 @@ fun GradesScreen(back: () -> Unit) {
                 }
             }
         }
-        if (subjects.isEmpty()) item { Empty(stringResource(R.string.add_subjects_first)) }
+        if (subjects.isEmpty()) item { Empty(stringResource(R.string.add_subjects_first), icon = Icons.Rounded.School, accent = com.cuda.routine.ui.Hue.School) }
         items(subjects, key = { it.id }) { sb ->
             val list = grades.filter { it.subjectId == sb.id }
             val avg = School.average(list)

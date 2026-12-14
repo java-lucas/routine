@@ -130,7 +130,8 @@ class MainActivity : AppCompatActivity() {
             "exam" -> { nav.tab("school"); nav.go("exams") }
             "todo" -> { nav.tab("today"); nav.go("todos") }
             "bedtime" -> { nav.tab("today"); nav.go("sleep") }
-            "steps", "screentime", "blocker", "places", "journal", "briefing", "focus", "habits" -> { nav.tab("today"); nav.go(t) }
+            "steps", "screentime", "blocker", "places", "journal", "briefing", "focus", "habits", "todos", "clock", "sleep", "stats" -> { nav.tab("today"); nav.go(t) }
+            "exams", "grades" -> { nav.tab("school"); nav.go(t) }
             "nap" -> nav.tab("alarms")
             else -> if (t in Tabs) nav.tab(t)
         }
