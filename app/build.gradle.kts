@@ -15,12 +15,13 @@ android {
         applicationId = "com.cuda.routine"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "2.1"
     }
 
-    // Signed with the same key as v1 (~/.android/debug.keystore) so it installs over the old app
-    // and keeps your data. Back that file up: without it, updates won't install over this one.
+    // Signed with ~/.android/debug.keystore. From 2.1 on that is the key on the Windows PC that
+    // built 2.1 (2.0 and earlier used a key that is gone, so 2.1 needed one reinstall). Back that
+    // file up: without it, later updates won't install over this one.
     buildTypes {
         release {
             isMinifyEnabled = true
