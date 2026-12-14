@@ -75,7 +75,7 @@ object NowCard {
                 alarm?.let { ctx.getString(R.string.card_alarm, fmtTime(it.second.hour * 60 + it.second.minute)) },
                 if (steps > 0) ctx.getString(R.string.card_steps, steps) else null,
             ).joinToString("  /  ")
-            if (now >= 19 * 60 || now < 4 * 60) b.addAction(0, ctx.getString(R.string.going_to_sleep), receiver(ctx, NowReceiver.SLEEP, 3))
+            b.addAction(0, ctx.getString(R.string.going_to_sleep), receiver(ctx, NowReceiver.SLEEP, 3))
         }
         b.setContentTitle(title).setContentText(text)
         if (cur != null && Prefs.sleepStart == 0L) b.setProgress(cur.end!! - cur.start!!, now - cur.start, false)
