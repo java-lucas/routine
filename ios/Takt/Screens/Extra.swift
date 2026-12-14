@@ -23,7 +23,7 @@ struct StatsScreen: View {
         let routineMin = f.routine.reduce(0) { $0 + max(0, $1.end - $1.start) }
         let habitsPerDay = days.map { d in Double(f.habitLogs.filter { $0.date == d.e }.count) }
 
-        Page(L("stats"), sub: L("last_7_days"), onBack: back) {
+        Page(L("stats"), accent: Hue.stats, sub: L("last_7_days"), onBack: back) {
             Card {
                 HStack {
                     Stat("\(doneWeek)", L("tasks_done"))
@@ -118,7 +118,7 @@ struct SearchScreen: View {
         let list = hits()
         Page(L("search"), onBack: back) {
             Field(L("search_hint"), $q).focused($focused).padding(.bottom, 12)
-            if q.trimmingCharacters(in: .whitespaces).count >= 2 && list.isEmpty { Empty(L("no_results")) }
+            if q.trimmingCharacters(in: .whitespaces).count >= 2 && list.isEmpty { Empty(L("no_results"), icon: "magnifyingglass") }
             ForEach(list) { h in
                 ListRow(h.title, h.sub, color: tag(h.color), onTap: {
                     switch h.kind {

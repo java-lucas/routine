@@ -16,6 +16,7 @@ struct TaktWidgets: WidgetBundle {
         NapControl()
         SleepLiveActivity()
         AlarmLiveActivity()
+        FeatureBundleA().body
     }
 }
 

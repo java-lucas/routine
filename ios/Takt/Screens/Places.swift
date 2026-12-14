@@ -8,9 +8,9 @@ struct PlacesScreen: View {
 
     var body: some View {
         let places = Store.shared.f.places
-        Page(L("places"), sub: L("places_sub"), onBack: back, onAdd: { editing = Place() }) {
+        Page(L("places"), accent: Hue.place, sub: L("places_sub"), onBack: back, onAdd: { editing = Place() }) {
             LocationPermsCard()
-            if places.isEmpty { Empty(L("no_places")) }
+            if places.isEmpty { Empty(L("no_places"), icon: "mappin.and.ellipse", accent: Hue.place) }
             ForEach(Array(places.enumerated()), id: \.element.id) { i, p in
                 ListRow(p.name, p.address.isEmpty ? nil : p.address, onTap: { editing = p }, lead: {
                     Image(systemName: "mappin.and.ellipse").foregroundStyle(C.text)

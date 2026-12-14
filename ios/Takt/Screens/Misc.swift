@@ -13,7 +13,7 @@ struct BlockerScreen: View {
     private func refresh() async { state = await BlockerService.state() }
 
     var body: some View {
-        Page(L("blocker_title"), sub: L("blocker_sub"), onBack: back) {
+        Page(L("blocker_title"), accent: Hue.blocker, sub: L("blocker_sub"), onBack: back) {
             Card {
                 Label(L("status"))
                 DotText(text: state == .on ? "ON" : "OFF", dot: 7, color: state == .on ? C.text : C.faint).padding(.vertical, 12)
@@ -85,7 +85,7 @@ struct BriefingScreen: View {
         let hello = (4...10).contains(hour) ? "good_morning" : (11...17).contains(hour) ? "good_afternoon" : "good_evening"
         let now = nowMin()
 
-        Page(L("briefing"), onBack: back) {
+        Page(L("briefing"), accent: Hue.stats, onBack: back) {
             Label(fmtDate(d).uppercased()).appear()
             Text(L(hello)).font(.tDisplay).padding(.top, 10).appear(1)
             HStack {

@@ -44,11 +44,12 @@ extension View {
         contentShape(Rectangle()).onTapGesture { Hx.play(.tap); action() }
     }
 
-    func card(pad: CGFloat = 18) -> some View {
+    func card(pad: CGFloat = 18, accent: Color? = nil) -> some View {
         self.padding(pad)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(C.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(C.line, lineWidth: 1))
+            .background(C.surface, in: RoundedRectangle(cornerRadius: 20))
+            .background((accent ?? .clear).opacity(0.09), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(accent?.opacity(0.28) ?? C.line, lineWidth: 1))
     }
 }
 
@@ -71,10 +72,11 @@ struct Btn: View {
     var icon: String? = nil
     var enabled = true
     var height: CGFloat = 52
+    var color: Color = C.text
     var action: () -> Void
 
-    init(_ text: String, icon: String? = nil, enabled: Bool = true, height: CGFloat = 52, action: @escaping () -> Void) {
-        self.text = text; self.icon = icon; self.enabled = enabled; self.height = height; self.action = action
+    init(_ text: String, icon: String? = nil, enabled: Bool = true, height: CGFloat = 52, color: Color = C.text, action: @escaping () -> Void) {
+        self.text = text; self.icon = icon; self.enabled = enabled; self.height = height; self.color = color; self.action = action
     }
 
     var body: some View {
@@ -85,7 +87,7 @@ struct Btn: View {
         .foregroundStyle(enabled ? C.bg : C.faint)
         .padding(.horizontal, 22)
         .frame(maxWidth: .infinity, minHeight: height)
-        .background(enabled ? C.text : C.surface2, in: Capsule())
+        .background(enabled ? color : C.surface2, in: Capsule())
         .press(.confirm, enabled: enabled, action)
     }
 }
@@ -109,7 +111,7 @@ struct GhostBtn: View {
         .foregroundStyle(color)
         .padding(.horizontal, 20)
         .frame(maxWidth: fill ? .infinity : nil, minHeight: 52)
-        .overlay(Capsule().stroke(C.line2, lineWidth: 1))
+        .overlay(Capsule().stroke(color == C.text ? C.line2 : color.opacity(0.45), lineWidth: 1))
         .press { action() }
     }
 }
@@ -139,11 +141,12 @@ struct IconBtn: View {
 
 struct Card<Content: View>: View {
     var pad: CGFloat = 18
+    var accent: Color? = nil
     var onTap: (() -> Void)? = nil
     @ViewBuilder var content: Content
 
     var body: some View {
-        let c = VStack(alignment: .leading, spacing: 0) { content }.card(pad: pad)
+        let c = VStack(alignment: .leading, spacing: 0) { content }.card(pad: pad, accent: accent)
         if let onTap { c.tap(onTap) } else { c }
     }
 }
@@ -527,20 +530,75 @@ struct Check: View {
 
 struct Empty: View {
     var text: String
-    init(_ text: String) { self.text = text }
+    var icon: String? = nil
+    var accent: Color = C.dim
+    var actionText: String? = nil
+    var action: (() -> Void)? = nil
+    init(_ text: String, icon: String? = nil, accent: Color = C.dim, actionText: String? = nil, action: (() -> Void)? = nil) {
+        self.text = text; self.icon = icon; self.accent = accent; self.actionText = actionText; self.action = action
+    }
     var body: some View {
-        Text(text).font(.tBody).foregroundStyle(C.faint).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).padding(.vertical, 36)
+        VStack(spacing: 0) {
+            if let icon {
+                ZStack {
+                    Halftone(step: 11, round: true)
+                        .fill(RadialGradient(colors: [accent.opacity(0.65), accent.opacity(0.1)], center: .center, startRadius: 0, endRadius: 66))
+                    Circle().fill(C.bg).frame(width: 64, height: 64)
+                        .overlay(Circle().stroke(accent.opacity(0.5), lineWidth: 1))
+                    Image(systemName: icon).font(.system(size: 26, weight: .medium)).foregroundStyle(accent)
+                }
+                .frame(width: 132, height: 132)
+                .padding(.bottom, 16)
+            }
+            Text(text).font(.tBody).foregroundStyle(C.dim).multilineTextAlignment(.center).padding(.horizontal, 24)
+            if let actionText, let action {
+                GhostBtn(actionText, icon: "plus", color: accent, action: action).fixedSize().padding(.top, 18)
+            }
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 28)
+    }
+}
+
+/// A live feature tile: hue, icon, a dot-matrix value and a caption.
+struct Tile: View {
+    var label: String
+    var value: String
+    var hue: Color = C.text
+    var icon: String? = nil
+    var caption: String? = nil
+    var progress: Double? = nil
+    var overIsBad = false
+    var onTap: (() -> Void)? = nil
+
+    var body: some View {
+        let t = VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(hue) }
+                Text(label.uppercased()).font(.tMono).tracking(1.2).foregroundStyle(hue).lineLimit(1)
+            }
+            DotText(text: value, dot: 3.4, faint: false).padding(.top, 14)
+            if let caption { Text(caption).font(.tBodySmall).foregroundStyle(C.dim).lineLimit(1).padding(.top, 8) }
+            if let progress {
+                SegBar(progress: overIsBad ? progress : min(progress, 1), segments: 14, over: overIsBad && progress > 1, color: hue).padding(.top, 12)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(C.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(hue.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(hue.opacity(0.22), lineWidth: 1))
+        if let onTap { t.tap(onTap) } else { t }
     }
 }
 
 struct Stat: View {
     var value: String
     var label: String
-    init(_ value: String, _ label: String) { self.value = value; self.label = label }
+    var hue: Color? = nil
+    init(_ value: String, _ label: String, hue: Color? = nil) { self.value = value; self.label = label; self.hue = hue }
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.tHeadline)
+            Text(value).font(.tHeadline).foregroundStyle(hue ?? C.text)
             Text(label).font(.tBodySmall).foregroundStyle(C.dim)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -552,13 +610,14 @@ struct SegBar: View {
     var progress: Double
     var segments = 20
     var over = false
+    var color: Color = C.text
 
     var body: some View {
         let p = min(max(progress, 0), 1)
         let lit = max(Int(p * Double(segments)), p > 0 ? 1 : 0)
         HStack(spacing: 3) {
             ForEach(0..<segments, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 2).fill(i < lit ? (over ? C.red : C.text) : C.line)
+                RoundedRectangle(cornerRadius: 2).fill(i < lit ? (over ? C.red : color) : C.line)
             }
         }
         .frame(height: 10)
@@ -615,6 +674,7 @@ extension EnvironmentValues {
 /// and an optional floating add button.
 struct Page<Actions: View, Content: View>: View {
     var title: String
+    var accent: Color? = nil
     var sub: String? = nil
     var onBack: (() -> Void)? = nil
     var onAdd: (() -> Void)? = nil
@@ -622,9 +682,9 @@ struct Page<Actions: View, Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.barInset) private var barInset
 
-    init(_ title: String, sub: String? = nil, onBack: (() -> Void)? = nil, onAdd: (() -> Void)? = nil,
+    init(_ title: String, accent: Color? = nil, sub: String? = nil, onBack: (() -> Void)? = nil, onAdd: (() -> Void)? = nil,
          @ViewBuilder actions: () -> Actions, @ViewBuilder content: () -> Content) {
-        self.title = title; self.sub = sub; self.onBack = onBack; self.onAdd = onAdd
+        self.title = title; self.accent = accent; self.sub = sub; self.onBack = onBack; self.onAdd = onAdd
         self.actions = actions(); self.content = content()
     }
 
@@ -644,8 +704,8 @@ struct Page<Actions: View, Content: View>: View {
                         Circle().fill(C.red).frame(width: 8, height: 8)
                     }
                     .padding(.top, 18)
-                    if let sub { Text(sub).font(.tBody).foregroundStyle(C.dim).padding(.top, 4) }
-                    Spacer().frame(height: 20)
+                    if let sub { Text(sub).font(.tBody).foregroundStyle(accent ?? C.dim).padding(.top, 4) }
+                    Spacer().frame(height: 24)
                     content
                 }
                 .padding(.horizontal, 20)
@@ -658,14 +718,23 @@ struct Page<Actions: View, Content: View>: View {
                     .padding(.bottom, 24 + barInset)
             }
         }
+        .background(alignment: .topTrailing) {
+            if let accent {
+                Halftone(step: 12)
+                    .fill(RadialGradient(colors: [accent.opacity(0.4), accent.opacity(0.05)], center: .topTrailing, startRadius: 0, endRadius: 280))
+                    .frame(maxWidth: 290, maxHeight: 240)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
+        }
         .background(C.bg)
     }
 }
 
 extension Page where Actions == EmptyView {
-    init(_ title: String, sub: String? = nil, onBack: (() -> Void)? = nil, onAdd: (() -> Void)? = nil,
+    init(_ title: String, accent: Color? = nil, sub: String? = nil, onBack: (() -> Void)? = nil, onAdd: (() -> Void)? = nil,
          @ViewBuilder content: () -> Content) {
-        self.init(title, sub: sub, onBack: onBack, onAdd: onAdd, actions: { EmptyView() }, content: content)
+        self.init(title, accent: accent, sub: sub, onBack: onBack, onAdd: onAdd, actions: { EmptyView() }, content: content)
     }
 }
 

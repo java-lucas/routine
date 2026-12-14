@@ -24,7 +24,7 @@ struct TodosScreen: View {
             }
         }().sorted { ($0.due ?? .max, -$0.priority, $0.id) < ($1.due ?? .max, -$1.priority, $1.id) }
 
-        Page(L("todos"), sub: L("n_open", todos.filter { !$0.done }.count), onBack: back, onAdd: { editing = Todo() }, actions: {
+        Page(L("todos"), accent: Hue.todo, sub: L("n_open", todos.filter { !$0.done }.count), onBack: back, onAdd: { editing = Todo() }, actions: {
             if filter == 3 {
                 IconBtn("trash", L("clear_done")) { Store.shared.save { $0.todos.removeAll(where: \.done) } }
             }
@@ -35,7 +35,7 @@ struct TodosScreen: View {
             }
             .onSubmit(addQuick)
             PillRow([L("all"), L("today"), L("next_7_days"), L("done")], filter) { filter = $0 }.padding(.vertical, 12)
-            if shown.isEmpty { Empty(L("nothing_here")) }
+            if shown.isEmpty { Empty(L("nothing_here"), icon: "checklist", accent: Hue.todo) }
             ForEach(shown) { todo in
                 let sub = [
                     todo.due.map { d in d < t && !todo.done ? L("overdue") : fmtDate(LDate(d)) + (todo.dueTime.map { " " + fmtTime($0) } ?? "") },
@@ -105,8 +105,8 @@ struct HabitsScreen: View {
         let byHabit = Dictionary(grouping: f.habitLogs, by: \.habitId).mapValues { Set($0.map(\.date)) }
         let days = (0...6).map { LDate.today().minus(6 - $0) }
 
-        Page(L("habits"), sub: L("habits_sub"), onBack: back, onAdd: { editing = Habit(color: habits.count % 8 + 1) }) {
-            if habits.isEmpty { Empty(L("no_habits")) }
+        Page(L("habits"), accent: Hue.habit, sub: L("habits_sub"), onBack: back, onAdd: { editing = Habit(color: habits.count % 8 + 1) }) {
+            if habits.isEmpty { Empty(L("no_habits"), icon: "target", accent: Hue.habit) }
             ForEach(habits) { h in
                 let set = byHabit[h.id] ?? []
                 let streak = habitStreak(h, set)
@@ -217,7 +217,7 @@ struct FocusScreen: View {
         let today = LDate.today()
         let todayMin = Store.shared.f.focus.filter { dayOf($0.start) == today }.reduce(0) { $0 + $1.minutes }
 
-        Page(L("focus"), sub: L("focus_today", fmtDuration(todayMin)), onBack: back) {
+        Page(L("focus"), accent: Hue.focus, sub: L("focus_today", fmtDuration(todayMin)), onBack: back) {
             PillRow([L("focus"), L("short_break"), L("long_break")], p.focusPhase) {
                 if !running { p.focusPhase = $0; p.focusPausedLeft = 0 }
             }
@@ -266,7 +266,7 @@ struct ClockScreen: View {
     private var p: Prefs { .shared }
 
     var body: some View {
-        Page(L("clock"), onBack: back) {
+        Page(L("clock"), accent: Hue.clock, onBack: back) {
             PillRow([L("stopwatch"), L("timers")], tab) { tab = $0 }.padding(.bottom, 24)
             if tab == 0 { stopwatch } else { timers }
         }
@@ -317,7 +317,7 @@ struct ClockScreen: View {
             }
         }
         .padding(.bottom, 16)
-        if list.isEmpty { Empty(L("no_timers")) }
+        if list.isEmpty { Empty(L("no_timers"), icon: "timer", accent: Hue.clock) }
         ForEach(list) { t in
             let left = t.endAt.map { $0 - now } ?? t.pausedLeft ?? Int64(t.durationSec) * 1000
             Card {
@@ -362,7 +362,7 @@ struct SleepScreen: View {
         let avg = recorded.isEmpty ? 0 : recorded.reduce(0, +) / Double(recorded.count)
         let goal = Double(p.sleepGoalMin) / 60
 
-        Page(L("sleep"), onBack: back, onAdd: { adding = true }) {
+        Page(L("sleep"), accent: Hue.sleep, onBack: back, onAdd: { adding = true }) {
             Card {
                 HStack {
                     Stat(avg > 0 ? String(format: "%.1fh", avg) : "-", L("avg_7_days"))
@@ -382,7 +382,7 @@ struct SleepScreen: View {
                 }
                 .padding(.bottom, 14)
             } else {
-                Btn(L("going_to_sleep")) { Sleep.start(); Task { await Sync.all() } }.padding(.bottom, 14)
+                Btn(L("going_to_sleep"), color: Hue.sleep) { Sleep.start(); Task { await Sync.all() } }.padding(.bottom, 14)
             }
             Card {
                 Stepper2(L("sleep_goal"), p.sleepGoalMin, 300...720, step: 30, format: { fmtDuration($0) }) { p.sleepGoalMin = $0 }
@@ -394,7 +394,7 @@ struct SleepScreen: View {
             }
             .padding(.bottom, 14)
             Label(L("history")).padding(.top, 8)
-            if sleep.isEmpty { Empty(L("no_sleep")) }
+            if sleep.isEmpty { Empty(L("no_sleep"), icon: "moon", accent: Hue.sleep) }
             ForEach(sleep.prefix(30)) { s in
                 ListRow(fmtDuration(Int((s.end - s.start) / 60_000)), "\(fmtDate(dayOf(s.end)))  /  \(fmtTimeMs(s.start)) - \(fmtTimeMs(s.end))", trail: {
                     IconBtn("trash", size: 36) { Store.shared.save { $0.sleep.removeAll { $0.id == s.id } } }

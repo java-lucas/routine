@@ -40,3 +40,9 @@
 "ios_next" = "Als Nächstes";
 "ios_until" = "bis %@";
 "ios_widget_sleep_desc" = "Tippen, wenn du schlafen gehst, und nochmal beim Aufwachen";
+"ios_w_on" = "An";
+"ios_w_off" = "Aus";
+"ios_w_score" = "Takt-Score";
+"ios_w_add_water" = "+1 Wasser";
+"ios_w_timers" = "Timer";
+"ios_w_desc" = "Ein Widget für einen Teil deines Tages";

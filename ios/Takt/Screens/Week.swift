@@ -13,7 +13,7 @@ struct WeekScreen: View {
         let dayBlocks = f.routine.filter { $0.day == day }.sorted { (!$0.untimed ? 1 : 0, $0.start) < (!$1.untimed ? 1 : 0, $1.start) }
         let planned = dayBlocks.filter { !$0.untimed }.reduce(0) { $0 + max($1.end - $1.start, 0) }
 
-        Page(L("week_title"), sub: L("week_sub"), onAdd: {
+        Page(L("week_title"), accent: Hue.week, sub: L("week_sub"), onAdd: {
             let last = dayBlocks.map(\.end).max() ?? 8 * 60
             editing = RoutineBlock(day: day, start: last, end: last + 60)
         }, actions: {
@@ -31,7 +31,7 @@ struct WeekScreen: View {
                 if planned > 0 { Label(L("planned", fmtDuration(planned))) }
             }
             .padding(.bottom, 4)
-            if dayBlocks.isEmpty { Empty(L("no_blocks")) }
+            if dayBlocks.isEmpty { Empty(L("no_blocks"), icon: "square.grid.3x1.below.line.grid.1x2", accent: Hue.week) }
             ForEach(Array(dayBlocks.enumerated()), id: \.element.id) { i, b in
                 let place = b.placeId.flatMap { id in f.places.first { $0.id == id }?.name }
                 let sub = [b.untimed ? L("any_time") : "\(fmtTime(b.start)) - \(fmtTime(b.end))",

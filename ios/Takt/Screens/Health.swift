@@ -17,9 +17,9 @@ struct StepsScreen: View {
         let byDay = Dictionary(days.map { ($0.date, $0.steps) }, uniquingKeysWith: { a, _ in a })
         let goal = max(p.stepGoal, 1)
 
-        Page(L("steps"), onBack: back) {
+        Page(L("steps"), accent: Hue.steps, onBack: back) {
             if !Steps.available {
-                Empty(L("no_step_sensor"))
+                Empty(L("no_step_sensor"), icon: "figure.walk", accent: Hue.steps)
             } else if Steps.denied {
                 Card {
                     Text(L("ios_steps_perm")).font(.tTitle)
@@ -78,7 +78,7 @@ struct JournalScreen: View {
         let past = Store.shared.f.days.filter { $0.date != key && (!$0.note.isEmpty || $0.mood >= 0) }
             .sorted { $0.date > $1.date }.prefix(30)
 
-        Page(L("journal"), onBack: back) {
+        Page(L("journal"), accent: Hue.water, onBack: back) {
             Label(L("water")).padding(.bottom, 12)
             HStack(spacing: 10) {
                 DotText(text: "\(d.water)/\(p.waterGoal)", dot: 5)
@@ -136,7 +136,7 @@ struct ScreenTimeScreen: View {
     }
 
     var body: some View {
-        Page(L("screen_time"), onBack: back, onAdd: authorized ? { editing = ScreenLimit(id: 0, name: "", minutes: 60, selection: FamilyActivitySelection()) } : nil) {
+        Page(L("screen_time"), accent: Hue.screen, onBack: back, onAdd: authorized ? { editing = ScreenLimit(id: 0, name: "", minutes: 60, selection: FamilyActivitySelection()) } : nil) {
             if !authorized {
                 Card {
                     Text(L("ios_st_perm")).font(.tTitle)
@@ -155,7 +155,7 @@ struct ScreenTimeScreen: View {
                 Text(L("ios_st_report_hint")).font(.tBodySmall).foregroundStyle(C.faint).padding(.top, 8)
 
                 Label(L("ios_st_limits")).padding(.top, 24).padding(.bottom, 4)
-                if limits.isEmpty { Empty(L("ios_st_no_limits")) }
+                if limits.isEmpty { Empty(L("ios_st_no_limits"), icon: "hourglass", accent: Hue.screen) }
                 ForEach(limits) { l in
                     ListRow(l.name.isEmpty ? L("ios_st_picked", l.selection.applicationTokens.count, l.selection.categoryTokens.count) : l.name,
                             L("limit_x", fmtDuration(l.minutes)), onTap: { editing = l })

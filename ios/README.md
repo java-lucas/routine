@@ -69,6 +69,7 @@ python ios/tools/strings.py
 | Custom ringtone from any file | Import an audio file (`.caf`, `.wav`, `.aiff`, `.m4a`, max 30 s) |
 | Quick Settings tiles | Control Center controls (Sleep, Nap 20) |
 | Lock-screen card with a sleep button | "Now" and "Sleep" lock-screen widgets (tap Sleep to start or end the night), plus a sleep Live Activity |
+| A widget for every feature | Same set as Android (routine, calendar, timetable, homework, exams, grades, to-dos, habits, focus, timers, water with a +1 button, blocker, Takt score) for the home and lock screen. Screen time has no widget: iOS doesn't let widgets read it |
 | Step sensor | Core Motion pedometer (7 days of history) |
 | Geofences + OpenStreetMap | Core Location `CLMonitor` + Apple Maps |
 | Usage stats per app | Screen Time: usage view and limits on apps you pick; the total doesn't count in the Takt score |

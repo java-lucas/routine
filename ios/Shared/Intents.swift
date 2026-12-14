@@ -52,6 +52,24 @@ struct SleepToggleIntent: SetValueIntent, LiveActivityIntent {
     }
 }
 
+/// "+1 water" on the water widget.
+struct AddWaterIntent: AppIntent {
+    static var title: LocalizedStringResource = "Add water"
+    static var description = IntentDescription("Logs one more glass of water for today.")
+
+    func perform() async throws -> some IntentResult {
+        Store.shared.reloadIfChanged()
+        let day = LDate.today().e
+        Store.shared.save { f in
+            var l = f.dayLog(day)
+            l.water += 1
+            f.upsert(l)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
 /// "Woke up" on the sleep Live Activity.
 struct WokeUpIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Woke up"

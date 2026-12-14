@@ -26,7 +26,7 @@ struct AlarmsScreen: View {
             return L("rings_in", fmtDuration(Int(next.1.timeIntervalSince(now) / 60) + 1))
         }()
 
-        Page(L("tab_alarms"), sub: sub, onAdd: { editing = Alarm(snoozeMin: Prefs.shared.defSnooze, rampSec: Prefs.shared.defRamp) }) {
+        Page(L("tab_alarms"), accent: Hue.alarm, sub: sub, onAdd: { editing = Alarm(snoozeMin: Prefs.shared.defSnooze, rampSec: Prefs.shared.defRamp) }) {
             if !healthy {
                 Card(onTap: { Task { _ = await AlarmEngine.requestAuth(); _ = await Notify.requestAuth(); healthy = await alarmsHealthy() } }) {
                     Text(L("ios_chk_alarms")).font(.tTitle).foregroundStyle(C.red)
@@ -48,7 +48,7 @@ struct AlarmsScreen: View {
             }
             .padding(.bottom, 20)
 
-            if alarms.isEmpty { Empty(L("no_alarms_yet")) }
+            if alarms.isEmpty { Empty(L("no_alarms_yet"), icon: "alarm", accent: Hue.alarm) }
             ForEach(alarms) { a in
                 AlarmCard(a: a, holidays: f.holidays, now: now) { editing = a }.padding(.bottom, 10)
             }
@@ -73,7 +73,7 @@ private struct AlarmCard: View {
             a.days == 0 && a.date != nil ? fmtDate(LDate(a.date!)) : daysText(a.days),
             a.challenge == 1 ? L("math") : a.challenge == 2 ? L("shake") : nil
         ].compactMap { $0 }
-        Card(onTap: onTap) {
+        Card(accent: alarm.enabled ? Hue.alarm : nil, onTap: onTap) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fmtTime(a.hour * 60 + a.minute)).font(.tDisplay).foregroundStyle(a.enabled ? C.text : C.faint)

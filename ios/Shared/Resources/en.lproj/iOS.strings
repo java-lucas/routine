@@ -40,3 +40,9 @@
 "ios_next" = "Next";
 "ios_until" = "until %@";
 "ios_widget_sleep_desc" = "Tap when you go to sleep and again when you wake up";
+"ios_w_on" = "On";
+"ios_w_off" = "Off";
+"ios_w_score" = "Takt score";
+"ios_w_add_water" = "+1 water";
+"ios_w_timers" = "Timers";
+"ios_w_desc" = "A widget for one part of your day";

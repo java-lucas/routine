@@ -27,6 +27,93 @@ extension Color {
 
 func tag(_ i: Int) -> Color { Color(hex: TagColors[min(max(i, 0), TagColors.count - 1)]) }
 
+/// One hue per feature, same as Hue in Theme.kt. A feature's page, tiles, cards and widgets all
+/// wear it, so you can tell them apart at a glance. Red stays reserved for now and alarms.
+enum Hue {
+    static let alarm = Color(hex: 0xFFA94D)
+    static let sleep = Color(hex: 0x9D8CFF)
+    static let steps = Color(hex: 0x69DB7C)
+    static let focus = Color(hex: 0xFF8787)
+    static let habit = Color(hex: 0xFFD43B)
+    static let school = Color(hex: 0x4DABF7)
+    static let screen = Color(hex: 0xF783AC)
+    static let water = Color(hex: 0x3BC9DB)
+    static let todo = Color(hex: 0xE9ECEF)
+    static let calendar = Color(hex: 0x74C0FC)
+    static let week = Color(hex: 0xB197FC)
+    static let place = Color(hex: 0x63E6BE)
+    static let blocker = Color(hex: 0xADB5BD)
+    static let stats = Color(hex: 0xFFC078)
+    static let clock = Color(hex: 0xDEE2E6)
+    static let exam = Color(hex: 0xFF922B)
+    static let grade = Color(hex: 0x94D82D)
+
+    static func of(_ route: String) -> Color {
+        switch route {
+        case "alarms", "alarm": return alarm
+        case "sleep", "bedtime", "nap": return sleep
+        case "steps": return steps
+        case "focus": return focus
+        case "habits": return habit
+        case "school", "subjects", "periods", "lesson", "holidays", "homework": return school
+        case "exams", "exam": return exam
+        case "grades": return grade
+        case "screentime": return screen
+        case "journal": return water
+        case "todos", "todo": return todo
+        case "calendar", "event": return calendar
+        case "week", "routine": return week
+        case "places": return place
+        case "blocker": return blocker
+        case "stats", "briefing": return stats
+        case "clock": return clock
+        default: return C.text
+        }
+    }
+}
+
+/// The house texture: a halftone of dots that grow toward the top right corner (or the middle
+/// when `round`). Fill it with a gradient in a feature's hue.
+struct Halftone: Shape {
+    var step: CGFloat = 11
+    var round = false
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let cx = round ? rect.midX : rect.maxX
+        let cy = round ? rect.midY : rect.minY
+        let reach = round ? min(rect.width, rect.height) / 2 : hypot(rect.width, rect.height) * 0.62
+        let maxR = step * 0.36
+        var y = rect.minY + step / 2
+        while y < rect.maxY {
+            var x = rect.minX + step / 2
+            while x < rect.maxX {
+                let d = hypot(x - cx, y - cy) / reach
+                if d < 1 {
+                    let r = maxR * (0.25 + 0.75 * (1 - d))
+                    p.addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+                }
+                x += step
+            }
+            y += step
+        }
+        return p
+    }
+}
+
+extension View {
+    /// A halftone corner in `hue`, fading out from the top right.
+    func halftone(_ hue: Color, strength: Double = 0.55, step: CGFloat = 12) -> some View {
+        background(alignment: .topTrailing) {
+            Halftone(step: step)
+                .fill(RadialGradient(colors: [hue.opacity(0.7 * strength), hue.opacity(0.08 * strength)],
+                                     center: .topTrailing, startRadius: 0, endRadius: 260))
+                .frame(maxWidth: 300, maxHeight: 240)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 extension Font {
     static let tDisplayLarge = Font.system(size: 64, weight: .bold)
     static let tDisplay = Font.system(size: 44, weight: .bold)

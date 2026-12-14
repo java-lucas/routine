@@ -40,9 +40,9 @@ struct TodayScreen: View {
             scoreRow(f, d, done: done)
 
             if !healthy {
-                Card(onTap: { nav.go("settings") }) {
+                Card(accent: C.red, onTap: { nav.go("settings") }) {
                     HStack(spacing: 12) {
-                        Image(systemName: "exclamationmark.triangle")
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(C.red)
                         VStack(alignment: .leading) {
                             Text(L("fix_alarms_title")).font(.tTitle)
                             Text(L("fix_alarms_text")).font(.tBodySmall).foregroundStyle(C.dim)
@@ -60,7 +60,7 @@ struct TodayScreen: View {
 
             Label(L("today_agenda")).padding(.top, 12).padding(.bottom, 4)
             if agenda.isEmpty {
-                Text(L("nothing_today")).foregroundStyle(C.faint).padding(.vertical, 12)
+                Empty(L("nothing_today"), icon: "calendar", accent: Hue.week, actionText: L("add")) { nav.setTab("week") }
             }
             ForEach(Array(agenda.enumerated()), id: \.element.id) { i, item in
                 let isBlock = item.kind == .routine
@@ -89,28 +89,51 @@ struct TodayScreen: View {
         let dueHabits = f.habits.filter { Days.has($0.days, d.dow) }
         let habitDone = f.habitLogs.filter { l in l.date == d.e && dueHabits.contains { $0.id == l.habitId } }.count
         let lastSleep = f.sleep.filter { $0.end > nowMs() - 20 * 3_600_000 }.max { $0.end < $1.end }
-        let steps = f.dayLog(d.e).steps
+        let sleptMin = lastSleep.map { Int(($0.end - $0.start) / 60_000) }
+        let log = f.dayLog(d.e)
+        let steps = log.steps
+        let dayStart = Int64(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000)
+        let focusMin = f.focus.filter { $0.start >= dayStart }.reduce(0) { $0 + $1.minutes }
         let score = taktScore(routineDone: todayBlocks.filter { done[$0.id] != nil }.count, routineAll: todayBlocks.count,
                               habitsDone: habitDone, habitsAll: dueHabits.count, steps: steps, stepGoal: prefs.stepGoal,
-                              sleepMin: lastSleep.map { Int(($0.end - $0.start) / 60_000) }, sleepGoal: prefs.sleepGoalMin,
+                              sleepMin: sleptMin, sleepGoal: prefs.sleepGoalMin,
                               screenMs: nil, screenGoalMin: prefs.screenGoalMin)
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 10) {
+        let clock: (Int) -> String = { "\($0 / 60):" + String(format: "%02d", $0 % 60) }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
                 DotText(text: fmtTime(now), dot: 7)
-                HStack(spacing: 14) {
-                    if steps > 0 { Label(L("card_steps", steps)).press { nav.go("steps") } }
-                    Label(L("screen_time")).press { nav.go("screentime") }
+                Spacer()
+                ZStack {
+                    DotRing(progress: Double(score.total) / 100, size: 88, dots: 30, color: Hue.stats, accentEnd: true)
+                    VStack(spacing: 4) {
+                        DotText(text: "\(score.total)", dot: 2.2, faint: false)
+                        Text("TAKT").font(.tMono).foregroundStyle(Hue.stats)
+                    }
+                }
+                .press { nav.go("stats") }
+            }
+            DayStrip(agenda: agendaFor(d, f), now: now).padding(.top, 18)
+            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow {
+                    Tile(label: L("steps"), value: "\(steps)", hue: Hue.steps, icon: "figure.walk", caption: "/ \(prefs.stepGoal)",
+                         progress: Double(steps) / Double(max(prefs.stepGoal, 1))) { nav.go("steps") }
+                    Tile(label: L("sleep"), value: sleptMin.map(clock) ?? "-:--", hue: Hue.sleep, icon: "moon.fill",
+                         caption: prefs.sleepStart > 0 ? L("sleeping_since", fmtTime(prefs.sleepStart)) : fmtDuration(prefs.sleepGoalMin),
+                         progress: sleptMin.map { Double($0) / Double(max(prefs.sleepGoalMin, 1)) }) { nav.go("sleep") }
+                }
+                GridRow {
+                    Tile(label: L("habits"), value: "\(habitDone)/\(dueHabits.count)", hue: Hue.habit, icon: "target",
+                         progress: dueHabits.isEmpty ? nil : Double(habitDone) / Double(dueHabits.count)) { nav.go("habits") }
+                    Tile(label: L("focus"), value: "\(focusMin)", hue: Hue.focus, icon: "scope",
+                         caption: L("focus_today", fmtDuration(focusMin))) { nav.go("focus") }
+                }
+                GridRow {
+                    Tile(label: L("journal"), value: "\(log.water)/\(prefs.waterGoal)", hue: Hue.water, icon: "drop.fill",
+                         progress: Double(log.water) / Double(max(prefs.waterGoal, 1))) { nav.go("journal") }
+                    Tile(label: L("screen_time"), value: "-:--", hue: Hue.screen, icon: "iphone", caption: L("screen_time")) { nav.go("screentime") }
                 }
             }
-            Spacer()
-            ZStack {
-                DotRing(progress: Double(score.total) / 100, size: 92, dots: 30, accentEnd: true)
-                VStack(spacing: 4) {
-                    DotText(text: "\(score.total)", dot: 2.2, faint: false)
-                    Text("TAKT").font(.tMono).foregroundStyle(C.dim)
-                }
-            }
-            .press { nav.go("stats") }
+            .padding(.top, 22)
         }
         .padding(.bottom, 18)
         .appear()
@@ -118,16 +141,21 @@ struct TodayScreen: View {
 
     @ViewBuilder
     private func nextAlarmCard(_ f: BackupFile) -> some View {
-        Card(onTap: { nav.setTab("alarms") }) {
-            Label(L("next_alarm"))
-            Spacer().frame(height: 6)
+        Card(accent: Hue.alarm, onTap: { nav.setTab("alarms") }) {
+            HStack(spacing: 8) {
+                Image(systemName: "alarm.fill").font(.system(size: 14, weight: .semibold))
+                Text(L("next_alarm").uppercased()).font(.tMono).tracking(1.2)
+            }
+            .foregroundStyle(Hue.alarm)
+            Spacer().frame(height: 12)
             if let next = nextAlarm(f) {
                 let a = next.0, t = next.1
-                HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text(fmtTime(minOfDay(t))).font(.tDisplay)
-                    Text(L("in_time", fmtDuration(max(Int(t.timeIntervalSinceNow / 60), 0) + 1))).foregroundStyle(C.dim)
+                HStack(alignment: .bottom) {
+                    DotText(text: fmtTime(minOfDay(t)), dot: 5)
+                    Spacer()
+                    Text(L("in_time", fmtDuration(max(Int(t.timeIntervalSinceNow / 60), 0) + 1))).font(.tTitle).foregroundStyle(Hue.alarm)
                 }
-                if !a.label.isEmpty { Text(a.label).foregroundStyle(C.dim) }
+                if !a.label.isEmpty { Text(a.label).foregroundStyle(C.dim).padding(.top, 6) }
             } else {
                 Text(L("no_alarms_set")).font(.tHeadlineSmall).foregroundStyle(C.dim)
             }
@@ -231,8 +259,8 @@ struct TodayScreen: View {
             HStack(spacing: 10) {
                 ForEach(upcoming) { e in
                     let n = daysUntil(LDate(e.date))
-                    Card(pad: 14, onTap: { nav.setTab("school"); nav.go("exams") }) {
-                        Text("\(n)").font(.tDisplay)
+                    Card(pad: 14, accent: Hue.exam, onTap: { nav.setTab("school"); nav.go("exams") }) {
+                        DotText(text: "\(n)", dot: 4, faint: false).padding(.bottom, 6)
                         Text(LP("days", n)).font(.tBodySmall).foregroundStyle(C.dim)
                         Text(f.subject(e.subjectId)?.name ?? e.title).font(.tTitle).lineLimit(1).padding(.top, 6)
                     }
@@ -246,7 +274,7 @@ struct TodayScreen: View {
         if prefs.sleepStart > 0 || now >= 20 * 60 || now < 3 * 60 {
             Spacer().frame(height: 20)
             if prefs.sleepStart > 0 {
-                Card {
+                Card(accent: Hue.sleep) {
                     Text(L("sleeping_since", fmtTimeMs(prefs.sleepStart))).font(.tTitle)
                     HStack(spacing: 10) {
                         Btn(L("woke_up")) { Sleep.wake(); Task { await SleepActivity.update() } }
@@ -255,7 +283,7 @@ struct TodayScreen: View {
                     .padding(.top, 10)
                 }
             } else {
-                GhostBtn(L("going_to_sleep"), icon: "moon", fill: true) { Sleep.start(); Task { await SleepActivity.update() } }
+                GhostBtn(L("going_to_sleep"), icon: "moon", color: Hue.sleep, fill: true) { Sleep.start(); Task { await SleepActivity.update() } }
             }
         }
     }
@@ -315,7 +343,7 @@ struct MoreScreen: View {
                 ForEach(Array(tiles.enumerated()), id: \.element.0) { i, t in
                     VStack(alignment: .leading) {
                         HStack {
-                            Image(systemName: t.1).font(.system(size: 22))
+                            Image(systemName: t.1).font(.system(size: 22)).foregroundStyle(Hue.of(t.0))
                             Spacer()
                             if t.0 == "blocker" && Prefs.shared.blocker { Dot(color: C.red, size: 8) }
                         }
@@ -325,10 +353,57 @@ struct MoreScreen: View {
                     .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .aspectRatio(1.35, contentMode: .fit)
-                    .background(C.surface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(C.line, lineWidth: 1))
+                    .background(C.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .background(Hue.of(t.0).opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(Hue.of(t.0).opacity(0.22), lineWidth: 1))
                     .press { nav.go(t.0) }
                     .appear(i / 2)
+                }
+            }
+        }
+    }
+}
+
+/// The day as one dotted line: every agenda block sits on it in its own colour, the past fades,
+/// and a red dot marks now.
+struct DayStrip: View {
+    var agenda: [AgendaItem]
+    var now: Int
+
+    var body: some View {
+        let timed = agenda.filter { $0.start != nil }
+        let lo = min(6 * 60, timed.compactMap(\.start).min() ?? 6 * 60, now)
+        let from = lo - lo % 60
+        let to = 24 * 60
+        VStack(spacing: 6) {
+            Canvas { ctx, size in
+                let span = CGFloat(to - from)
+                func x(_ m: Int) -> CGFloat { min(max(CGFloat(m - from) / span, 0), 1) * size.width }
+                let cy = size.height / 2
+                var px: CGFloat = 4.5
+                while px < size.width {
+                    let r: CGFloat = 1.6
+                    ctx.fill(Path(ellipseIn: CGRect(x: px - r, y: cy - r, width: r * 2, height: r * 2)),
+                             with: .color(px < x(now) ? C.line2 : C.faint.opacity(0.55)))
+                    px += 9
+                }
+                let h: CGFloat = 12
+                for it in timed {
+                    let s = it.start!, e = it.end ?? (s + 30)
+                    let x0 = x(s), x1 = max(x(e), x0 + h)
+                    ctx.fill(Path(roundedRect: CGRect(x: x0, y: cy - h / 2, width: x1 - x0, height: h), cornerRadius: h / 2),
+                             with: .color(tag(it.color).opacity(e <= now ? 0.35 : 1)))
+                }
+                let nx = x(now)
+                ctx.fill(Path(CGRect(x: nx - 1, y: 0, width: 2, height: size.height)), with: .color(C.red))
+                ctx.fill(Path(ellipseIn: CGRect(x: nx - 5, y: cy - 5, width: 10, height: 10)), with: .color(C.red))
+                ctx.fill(Path(ellipseIn: CGRect(x: nx - 2, y: cy - 2, width: 4, height: 4)), with: .color(C.bg))
+            }
+            .frame(height: 34)
+            HStack {
+                ForEach(0..<4, id: \.self) { i in
+                    if i > 0 { Spacer() }
+                    Text(fmtTime((from + i * (to - from) / 3) % (24 * 60))).font(.tMono).foregroundStyle(C.faint)
                 }
             }
         }

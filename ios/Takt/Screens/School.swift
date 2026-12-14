@@ -18,7 +18,7 @@ struct SchoolScreen: View {
         let todayDow = LDate.today().dow
         let openHw = f.homework.filter { !$0.done }.count
 
-        Page(L("timetable"), sub: prefs.abWeeks ? L("this_week_is", thisWeek == 1 ? "A" : "B") : nil) {
+        Page(L("timetable"), accent: Hue.school, sub: prefs.abWeeks ? L("this_week_is", thisWeek == 1 ? "A" : "B") : nil) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     QuickLink(L("subjects"), "book") { nav.go("subjects") }
@@ -132,7 +132,7 @@ private struct LessonEditor: View {
     var body: some View {
         let subjects = Store.shared.f.subjects.sorted { $0.name < $1.name }
         SheetBody(title: "\(dayShort(day)), \(L("period_n", period))") {
-            if subjects.isEmpty { Empty(L("add_subjects_first")) }
+            if subjects.isEmpty { Empty(L("add_subjects_first"), icon: "graduationcap", accent: Hue.school) }
             Label(L("subject"))
             Flow(spacing: 8) {
                 ForEach(subjects) { sb in Pill(sb.name, subjectId == sb.id) { subjectId = sb.id } }
@@ -174,8 +174,8 @@ struct SubjectsScreen: View {
 
     var body: some View {
         let subjects = Store.shared.f.subjects.sorted { $0.name < $1.name }
-        Page(L("subjects"), onBack: back, onAdd: { editing = Subject(color: subjects.count % 8 + 1) }) {
-            if subjects.isEmpty { Empty(L("no_subjects")) }
+        Page(L("subjects"), accent: Hue.school, onBack: back, onAdd: { editing = Subject(color: subjects.count % 8 + 1) }) {
+            if subjects.isEmpty { Empty(L("no_subjects"), icon: "graduationcap", accent: Hue.school) }
             ForEach(subjects) { s in
                 ListRow(s.name, [s.teacher, s.room].filter { !$0.isEmpty }.joined(separator: "  /  "), color: tag(s.color), onTap: { editing = s })
             }
@@ -217,7 +217,7 @@ struct PeriodsScreen: View {
 
     var body: some View {
         let periods = Store.shared.f.periods
-        Page(L("periods"), sub: L("periods_sub"), onBack: back, onAdd: {
+        Page(L("periods"), accent: Hue.school, sub: L("periods_sub"), onBack: back, onAdd: {
             let last = periods.last
             let start = (last?.end ?? (8 * 60 - 5)) + 5
             Store.shared.save { $0.upsert(PeriodTime((last?.number ?? 0) + 1, start, start + 45)) }
@@ -250,8 +250,8 @@ struct HolidaysScreen: View {
     var body: some View {
         let holidays = Store.shared.f.holidays.sorted { $0.start < $1.start }
         let today = LDate.today()
-        Page(L("holidays"), sub: L("holidays_sub"), onBack: back, onAdd: { editing = Holiday(start: today.e, end: today.plus(6).e) }) {
-            if holidays.isEmpty { Empty(L("no_holidays")) }
+        Page(L("holidays"), accent: Hue.school, sub: L("holidays_sub"), onBack: back, onAdd: { editing = Holiday(start: today.e, end: today.plus(6).e) }) {
+            if holidays.isEmpty { Empty(L("no_holidays"), icon: "beach.umbrella", accent: Hue.school) }
             ForEach(holidays) { h in
                 let n = daysUntil(LDate(h.start))
                 ListRow(h.name, "\(fmtDate(LDate(h.start))) - \(fmtDate(LDate(h.end)))", strike: h.end < today.e, onTap: { editing = h }, trail: {
@@ -317,8 +317,8 @@ struct HomeworkScreen: View {
         let done = all.filter(\.done)
         func name(_ h: Homework) -> String { [f.subject(h.subjectId)?.name, h.title.isEmpty ? nil : h.title].compactMap { $0 }.joined(separator: ": ") }
 
-        Page(L("homework"), onBack: back, onAdd: { editing = Homework(due: LDate.today().plus(1).e) }) {
-            if open.isEmpty { Empty(L("no_homework")) }
+        Page(L("homework"), accent: Hue.school, onBack: back, onAdd: { editing = Homework(due: LDate.today().plus(1).e) }) {
+            if open.isEmpty { Empty(L("no_homework"), icon: "square.and.pencil", accent: Hue.school) }
             ForEach(open) { h in
                 let n = daysUntil(LDate(h.due))
                 let when = n < 0 ? L("overdue") : n == 0 ? L("today") : n == 1 ? L("tomorrow") : fmtDate(LDate(h.due))
@@ -379,8 +379,8 @@ struct ExamsScreen: View {
         let past = Array(exams.filter { $0.date < today }.reversed())
         func name(_ e: Exam) -> String { [f.subject(e.subjectId)?.name, e.title.isEmpty ? nil : e.title].compactMap { $0 }.joined(separator: ": ") }
 
-        Page(L("exams"), onBack: back, onAdd: { editing = Exam(date: LDate.today().plus(7).e) }) {
-            if exams.isEmpty { Empty(L("no_exams")) }
+        Page(L("exams"), accent: Hue.exam, onBack: back, onAdd: { editing = Exam(date: LDate.today().plus(7).e) }) {
+            if exams.isEmpty { Empty(L("no_exams"), icon: "doc.text", accent: Hue.exam) }
             ForEach(upcoming) { e in
                 let n = daysUntil(LDate(e.date))
                 Card(onTap: { editing = e }) {
@@ -446,7 +446,7 @@ struct GradesScreen: View {
         let perSubject = subjects.compactMap { sb in School.average(grades.filter { $0.subjectId == sb.id }) }
         let overall = perSubject.isEmpty ? nil : perSubject.reduce(0, +) / Double(perSubject.count)
 
-        Page(L("grades"), onBack: back, onAdd: subjects.isEmpty ? nil : {
+        Page(L("grades"), accent: Hue.grade, onBack: back, onAdd: subjects.isEmpty ? nil : {
             editing = Grade(subjectId: openSubject ?? subjects[0].id, value: points ? 10 : 2, date: LDate.today().e)
         }) {
             PillRow([L("grades_1_6"), L("points_0_15")], prefs.gradeSystem) { prefs.gradeSystem = $0 }
@@ -457,7 +457,7 @@ struct GradesScreen: View {
                 }
             }
             .padding(.vertical, 16)
-            if subjects.isEmpty { Empty(L("add_subjects_first")) }
+            if subjects.isEmpty { Empty(L("add_subjects_first"), icon: "graduationcap", accent: Hue.school) }
             ForEach(subjects) { sb in
                 let list = grades.filter { $0.subjectId == sb.id }
                 let avg = School.average(list)

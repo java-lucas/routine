@@ -40,8 +40,9 @@ final class Nav {
         case "exam": setTab("school"); go("exams")
         case "todo": setTab("today"); go("todos")
         case "bedtime": setTab("today"); go("sleep")
-        case "steps", "screentime", "blocker", "places", "journal", "briefing", "focus", "habits", "sleep", "clock":
+        case "steps", "screentime", "blocker", "places", "journal", "briefing", "focus", "habits", "sleep", "clock", "todos", "stats":
             setTab("today"); go(t)
+        case "exams", "grades": setTab("school"); go(t)
         case "nap": setTab("alarms")
         default: if Tabs.contains(t) { setTab(t) }
         }

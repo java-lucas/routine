@@ -21,7 +21,7 @@ struct CalendarScreen: View {
             }
         }()
 
-        Page(L("tab_calendar"), onAdd: { editing = Event(date: selected.e, start: 9 * 60, end: 10 * 60) }, actions: {
+        Page(L("tab_calendar"), accent: Hue.calendar, onAdd: { editing = Event(date: selected.e, start: 9 * 60, end: 10 * 60) }, actions: {
             IconBtn("calendar.badge.clock", L("today")) { selected = .today(); month = LDate.today().firstOfMonth }
         }) {
             PillRow([L("month"), L("week"), L("day")], mode) { mode = $0 }
