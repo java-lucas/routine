@@ -1,0 +1,138 @@
+# XcodeGen spec for the iOS app. Run `xcodegen` in this folder to make Takt.xcodeproj.
+name: Takt
+options:
+  bundleIdPrefix: com.cuda
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    # Set your Apple team here (or in Xcode under Signing & Capabilities).
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    # Change this if the group id is taken; it must match on every target.
+    APP_GROUP: group.com.cuda.takt
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+
+targets:
+  Takt:
+    type: application
+    platform: iOS
+    sources:
+      - path: Takt
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuda.takt
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: Takt
+    info:
+      path: Takt/Info.plist
+      properties:
+        CFBundleDisplayName: Takt
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        AppGroup: $(APP_GROUP)
+        UILaunchScreen:
+          UIColorName: ""
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSAlarmKitUsageDescription: Takt rings your alarms, naps and timers, even in silent mode.
+        NSMotionUsageDescription: Takt counts your steps and uses shaking to stop alarms.
+        NSLocationWhenInUseUsageDescription: Takt checks if you're at a place linked to a routine block, to tick it off.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Takt ticks off routine blocks when you arrive at their place, even when it's closed.
+        UIBackgroundModes: [fetch, location]
+        BGTaskSchedulerPermittedIdentifiers: [com.cuda.takt.refresh]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.cuda.takt
+            CFBundleURLSchemes: [takt]
+    entitlements:
+      path: Takt/Takt.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP)]
+        com.apple.developer.family-controls: true
+        com.apple.developer.networking.networkextension: [dns-settings]
+        com.apple.developer.usernotifications.time-sensitive: true
+    dependencies:
+      - target: TaktWidgets
+      - target: TaktMonitor
+      - target: TaktReport
+
+  TaktWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TaktWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuda.takt.widgets
+    info:
+      path: TaktWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Takt
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: $(APP_GROUP)
+        NSSupportsLiveActivities: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: TaktWidgets/TaktWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP)]
+
+  TaktMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TaktMonitor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuda.takt.monitor
+    info:
+      path: TaktMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: Takt Monitor
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: $(APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TaktMonitor
+    entitlements:
+      path: TaktMonitor/TaktMonitor.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP)]
+        com.apple.developer.family-controls: true
+
+  TaktReport:
+    type: extensionkit-extension
+    platform: iOS
+    sources:
+      - path: TaktReport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuda.takt.report
+    info:
+      path: TaktReport/Info.plist
+      properties:
+        CFBundleDisplayName: Takt Report
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    entitlements:
+      path: TaktReport/TaktReport.entitlements
+      properties:
+        com.apple.developer.family-controls: true
