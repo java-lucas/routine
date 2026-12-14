@@ -82,6 +82,10 @@ Needs JDK 21 and the Android SDK (platform 37.2).
 
 The APK lands in `app/build/outputs/apk/release/`.
 
+### iOS
+
+There's a native SwiftUI port in [`ios/`](ios/) (iOS 26+). It reads and writes the same backup file as Android, so you can move your data between phones. See [ios/README.md](ios/README.md) for how to build it and what works differently on iOS.
+
 ## Project structure
 
 ```
@@ -95,4 +99,11 @@ app/src/main/java/com/cuda/routine/
 ├── extra/            lock screen card, quick tiles, wake check
 ├── widget/           home and lock screen widgets
 └── ui/               theme, dot-matrix type, icons and every screen
+
+ios/
+├── Shared/           models, logic, store, AlarmKit, reminders, intents, strings (app + widgets)
+├── Takt/             the app: screens, UI kit, steps, places, blocker, screen time
+├── TaktWidgets/      widgets, Control Center controls, Live Activities
+├── TaktMonitor/      Screen Time limit notifications
+└── TaktReport/       Screen Time usage view
 ```
